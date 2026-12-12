@@ -50,11 +50,11 @@ await p.evaluate(() => { __navAllow = true; show('library'); __navAllow = false;
 const lib = () => p.evaluate(() => { const root = getComputedStyle(document.documentElement), card = document.querySelector('#shelf .cover'), cs = card && getComputedStyle(card);
   const covers = [...document.querySelectorAll('#shelf .cl-cover')], inks = new Set(covers.map(c => c.className)), emb = new Set(covers.map(c => c.querySelector('svg').innerHTML));
   const kids = [...document.querySelectorAll('#libHead > *, #libHead .row > *')].map(e => e.getBoundingClientRect()).filter(r => r.width);
-  return { sky: /data:image\/svg/.test(root.backgroundImage) && /gradient/.test(root.backgroundImage), body: getComputedStyle(document.body).backgroundColor, frame: cs && /0px 0px 0px 1\.5px/.test(cs.boxShadow) && /0px 0px 0px 3px/.test(cs.boxShadow),
+  return { sky: (root.backgroundImage.match(/radial-gradient/g) || []).length >= 2 && !/data:image\/svg/.test(root.backgroundImage), body: getComputedStyle(document.body).backgroundColor, frame: cs && /0px 0px 0px 1px/.test(cs.boxShadow) && !/0px 0px 0px 3px/.test(cs.boxShadow),
     covers: covers.length, inks: inks.size, emb: emb.size, coin: !document.getElementById('goldChip') /* 18.10: no balance in the library header */,
     inside: kids.every(r => r.left >= 0 && r.right <= innerWidth + 0.5), sx: document.documentElement.scrollWidth <= innerWidth }; });
 const l390 = await lib();
-ok('5 library: sky + star dust on the root, body transparent, gold-framed covers, dusk covers (≥2 inks, ≥2 emblems), no balance chip, fits 390', l390.sky && l390.body === 'rgba(0, 0, 0, 0)' && l390.frame && l390.covers >= 3 && l390.inks >= 2 && l390.emb >= 2 && l390.coin && l390.inside && l390.sx, l390);
+ok('5 library: sparse stars on the root, body transparent, single-edged covers, dusk covers (≥2 inks, ≥2 emblems), no balance chip, fits 390', l390.sky && l390.body === 'rgba(0, 0, 0, 0)' && l390.frame && l390.covers >= 3 && l390.inks >= 2 && l390.emb >= 2 && l390.coin && l390.inside && l390.sx, l390);
 await p.screenshot({ path: SHOTS + 'celestial-library-390.png' });
 const labels = await p.evaluate(() => [...document.querySelectorAll('#shelf .cl-cover')].map(c => { const bg = getComputedStyle(c).backgroundImage.match(/rgb\([^)]+\)/g) || []; return { c: getComputedStyle(c.querySelector('i')).color, bg }; }));
 const lc = labels.flatMap(x => x.bg.map(b => cr(hex(x.c), hex(b))));
@@ -77,7 +77,7 @@ const hd = await p.evaluate(() => { __navAllow = true; show('stats'); __navAllow
 ok('5d screen header: gold line with a diamond; summary: three stars, numbers in Manrope (not old-style Cormorant digits)', hd.div && hd.stars && /Manrope/.test(hd.num), hd);
 
 // 5e. v2 after the prototype (Джессика 17.10: «очень отличным от того, что было в моих скриншотах», «вдохновлялся Геншин Импактом»):
-// covers in a grid of three with the title on the cover; gold corner brackets on panels; a floating framed bottom nav
+// covers in a grid of three; a quiet floating bottom nav with one raised star
 const g3 = async () => p.evaluate(() => { const sh = document.getElementById('shelf'), cards = [...sh.querySelectorAll('.bookcard')].slice(0, 3).map(c => c.getBoundingClientRect());
   const t = sh.querySelector('.cl-cover .cl-t'), cv = sh.querySelector('.cover').getBoundingClientRect();
   return { cols: getComputedStyle(sh).gridTemplateColumns.split(' ').length, row: cards.length === 3 && cards.every(r => Math.abs(r.top - cards[0].top) < 1), right: cards.length && cards[2].right <= innerWidth,
@@ -91,9 +91,9 @@ ok('5f cover title ≥ 4.5 on both ends of every ink', ctr.length && ctr.every(r
 const fr = await p.evaluate(() => { __navAllow = true; show('summary'); __navAllow = false;
   const n = s => { const e = document.querySelector(s); return e ? (getComputedStyle(e).backgroundImage.match(/data:image\/svg/g) || []).length : 0; };
   __navAllow = true; show('library'); __navAllow = false; const bn = document.getElementById('botnav').getBoundingClientRect(); __navAllow = true; show('summary'); __navAllow = false;
-  const r = { goal: n('.goalcard'), sum: n('#summary .sumbox'), nav: n('#botnav'), float: bn.left >= 10 && innerWidth - bn.right >= 10 && innerHeight - bn.bottom >= 8, head: getComputedStyle(document.getElementById('sumHead')).fontSize };
+  const r = { goal: n('.goalcard'), sum: n('#summary .sumbox'), nav: n('#botnav'), star: n('#botnav .botnav-read .brd'), float: bn.left >= 10 && innerWidth - bn.right >= 10 && innerHeight - bn.bottom >= 8, head: getComputedStyle(document.getElementById('sumHead')).fontSize };
   __navAllow = true; show('library'); __navAllow = false; return r; });
-ok('5g gold corner brackets (4) on the goal card, summary and bottom nav; the nav floats inside the screen; summary title 30px', fr.goal === 4 && fr.sum === 4 && fr.nav === 4 && fr.float && fr.head === '30px', fr);
+ok('5g quiet goal and floating nav, raised reading star, four corners on the summary and 30px title', fr.goal === 0 && fr.sum === 4 && fr.nav === 0 && fr.star === 1 && fr.float && fr.head === '30px', fr);
 
 // 5h. «скин небесный едет в разные стороны» (Джессика 17.10, видео с телефона 411px): the library header overflowed («230 монет» + Cormorant title),
 // the screen scroller became sideways-scrollable and slid under a diagonal swipe. Now the title gives way and screens never scroll sideways.

@@ -1068,6 +1068,8 @@ html[data-skin="pencil"] .cover:has(>img[data-cv],>img.cv-net)::after{background
 #panelBody .prow .pcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #panelBody .prow .ptt{min-width:0}
 #panelBody .prow .psub{font-size:0.75rem;font-weight:500;line-height:1.25}
+#panelBody .ptocbar{display:block;width:min(100%,8.5rem);height:4px;margin-top:3px;overflow:hidden;border-radius:var(--rq-radius-pill);background:color-mix(in srgb,var(--ptoc-ink,currentColor) 25%,transparent)}
+#panelBody .ptocbar i{display:block;height:100%;border-radius:inherit;background:var(--ptoc-fill,var(--ptoc-ink,currentColor))}
 #panelBody .prow .ppg{flex:none;min-width:2.2em;text-align:right;font-size:0.75rem;font-weight:500;font-variant-numeric:tabular-nums}
 #panelBody .prow .pck{flex:none;display:inline-flex;color:var(--accent)}
 #panelBody .ptocsum{font-size:0.75rem;color:var(--muted);padding:0 4px 8px}
@@ -1143,7 +1145,8 @@ html[data-skin="pencil"] .cover:has(>img[data-cv],>img.cv-net)::after{background
 .dhead{display:flex;align-items:center;gap:12px;padding:10px 18px 18px;border-bottom:1px solid var(--card2);margin-bottom:8px}
 .dstat{font-size:0.75rem;color:var(--muted);margin-top:2px}.dbar{height:5px;border-radius:var(--rq-radius-xs);background:var(--card2);margin:5px 0 3px;overflow:hidden}.dbar i{display:block;height:100%;background:var(--accent);width:0}
 .dava{width:48px;height:48px;border-radius:50%;flex:none;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.125rem;color:var(--accent)}.dname{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dgold{color:var(--txt);font-weight:600}
-#dList{display:flex;flex-direction:column;padding:0 10px}
+#dList{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px}
+#drawer :is(.dhead,#dNight,.dcap),#dList > *{flex-shrink:0}
 /* 18.10 (Джессика, как в Habitica): разделы меню. Заголовок раздела — полоса на всю ширину меню, герой в шапке */
 #dList .dsec{margin:10px -10px 4px; /* audit 19.10 DRW-01: --muted, ≥4.5:1 in every theme */padding:6px 22px;font-size:0.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:color-mix(in srgb,var(--txt) 6%,transparent)}
 #dList .dsec:first-child{margin-top:0}
@@ -1707,6 +1710,7 @@ body.rew-open .screen:not(#rewardsSheet){visibility:hidden}
 #shopList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .shopcard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border-radius:var(--rq-radius-md);background:var(--card);text-align:left;min-width:0}
 .shopcard .shopcov{display:block;width:100%;aspect-ratio:3/2;border-radius:var(--rq-radius-sm);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.shopcard .shopcov-art{height:auto;object-fit:cover}
 .shopcard .shopname{font-weight:700}
 .shopcard .shopprice{font-size:0.8125rem}
 .shopcard .shopst{font-size:0.75rem;color:var(--muted)}
@@ -1719,6 +1723,13 @@ body.rew-open .screen:not(#rewardsSheet){visibility:hidden}
 .spbody{flex:1;overflow-y:auto;min-height:0}
 .spprev{display:flex;gap:12px;justify-content:center;margin:8px 0 14px}
 .spphone{width:44%;aspect-ratio:9/16;border-radius:var(--rq-radius-md);box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+.sp-preview{width:min(100%,390px);min-width:0}
+.sp-preview-controls{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px}
+.sp-preview-options{display:flex;gap:2px;padding:2px;border-radius:var(--rq-radius-sm);background:var(--card2)}
+.sp-preview-options button{min-height:44px;padding:0 8px;border-radius:var(--rq-radius-sm);color:var(--txt);font-size:.8125rem;font-weight:600;white-space:nowrap}
+.sp-preview-options button[aria-pressed="true"]{background:var(--rq-accent-tint);color:var(--rq-accent-text);box-shadow:inset 0 0 0 1px var(--rq-accent-border)}
+.sp-preview-options button:focus-visible{outline:2px solid var(--rq-focus);outline-offset:1px}
+.sp-preview-image{display:block;width:100%;height:auto;aspect-ratio:39/47;border-radius:var(--rq-radius-sm);border:1px solid var(--rq-line);background:var(--card)}
 .sptitle{align-items:baseline}.sptitle b{font-size:1.5rem}
 .spst{font-weight:600}.spst.on{color:var(--accent)}
 .spdesc{font-size:0.875rem;color:var(--muted);margin:4px 0 12px}

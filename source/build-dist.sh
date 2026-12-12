@@ -42,12 +42,14 @@ SKTOK="${RQ_SKIN_TOKENS:-$ROOT/../handoff/skins/karandashny/tokens.rq.css}"
 { printf '\n'; cat "$SKTOK"; } >> "$DIST/tokens.css"
 # Shop skins with app styling: handoff/skins/<dir>/tokens.css appended the same way. The pack's Google Fonts @import is dropped
 # (offline PWA, and @import is invalid mid-file): the fonts ship as woff2 in fonts/, @font-face in skins/skins.css.
-for SK in ${RQ_SHOP_SKINS:-ellada babochkovyi celestial alisa}; do
+for SK in ${RQ_SHOP_SKINS:-ellada babochkovyi celestial alisa starry}; do
   F="${RQ_SKINS_DIR:-$ROOT/../handoff/skins}/$SK/tokens.css"; [ -f "$F" ] || { echo "build-dist: skin tokens not found: $F" >&2; exit 1; }
   { printf '\n'; grep -v '^@import' "$F"; } >> "$DIST/tokens.css"
 done
 if grep -q '@import' "$DIST/tokens.css"; then echo "build-dist: @import left in tokens.css" >&2; exit 1; fi
 mkdir -p "$DIST/skins"; cp "$ROOT/skins/"*.css "$DIST/skins/"
+cp "$ROOT/skins/starry-trails.webp" "$DIST/skins/"
+cp -R "$ROOT/skins/shop-covers" "$ROOT/skins/shop-previews" "$DIST/skins/"
 
 # Stage 1a: classic scripts cut out of app.html live in js/ (copied for both rq and rqt; only *.js, no notes/dotfiles).
 # Each gets ?v=BUILD in the HTML (below) and in the SW precache, so a new HTML never gets an old file from SW/HTTP cache.

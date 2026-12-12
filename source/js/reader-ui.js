@@ -1373,7 +1373,7 @@ function tocCur(b,toc){if(tocCur._k===b.id+'|'+R.page+'|'+R.pageCount)return toc
   toc.forEach(function(x,i){const p=tocPg(b,x);if(p<=pg&&(c<0||p>=cp)){c=i;cp=p;}});
   tocCur._k=b.id+'|'+R.page+'|'+R.pageCount;tocCur._v=c;return c;}
 /* 21.10 (Джессика: «вместо слова "читаете" значок»): each skin its own mark (Бабочковый / Небесный draw theirs in skins.css) */
-function tocNowIcon(){const k=document.documentElement.dataset.skin||'';return k==='ellada'?'amphora':k==='pencil'?'pencil':'book-open';}
+function tocNowIcon(){const k=document.documentElement.dataset.skin||'';return k==='ellada'?'amphora':k==='pencil'?'pencil':k==='starry'?'compass':'book-open';}
 /* 22.10 (Джессика: «накидай идей, как улучшить навигацию в "Главах"»): a line on top «Глава K из N · книга прочитана на P%»;
    every chapter shows its page; chapters already behind get a check; the chapter being read says how far into it you are
    and how many pages are left in it; PDF sub-bookmarks are indented. */
@@ -1390,13 +1390,18 @@ function tocRows(b,toc){
   toc.forEach(function(ch,i){
     const st=tocPg(b,ch),nx=i+1<toc.length?tocPg(b,toc[i+1]):N,end=Math.max(st,nx-1),on=i===cur,done=cur>=0&&i<cur;
     const lv=ch.lvl>0?' style="padding-left:'+(12+14*Math.min(3,ch.lvl))+'px"':'';
-    const sub=on?'<small class="psub">'+pct(pg-st+1,end-st+1)+'% главы · '+(end>pg?'ещё '+(end-pg)+' стр.':'последняя страница')+'</small>':'';
+    const sub=on?tocChapterProgress(pct(pg-st+1,end-st+1),end-pg):'';
     h+='<button class="prow'+(on?' on':'')+(done?' pdone':'')+'"'+(on?' aria-current="true"':'')+lv+' onclick="jumpToc('+i+')">'+
       '<span class="pcol"><span class="ptt">'+esc(ch.t)+'</span>'+sub+'</span>'+
       (done?'<span class="pck" role="img" aria-label="Прочитано">'+rqIcon('check',14)+'</span>':'')+
       '<span class="ppg" aria-label="страница '+tocPgLabel(st)+'">'+tocPgLabel(st)+'</span>'+
       (on?'<span class="pnow" role="img" aria-label="Читаете" title="Читаете">'+rqIcon(tocNowIcon(),18)+'</span>':'')+'</button>';});
   return h;
+}
+function tocChapterProgress(percent,remaining){
+  const pages=remaining>0?'ещё '+remaining+' стр.':'последняя страница';
+  return '<small class="psub">'+percent+'% главы · '+pages+'</small>'+
+    '<span class="ptocbar" aria-hidden="true"><i style="width:'+percent+'%"></i></span>';
 }
 function jumpToc(i){
   const b=R.book,toc=tocOf(b);if(!toc[i])return;

@@ -30,7 +30,9 @@ const SKIN_THEMES={
  celestial:{name:'Небесный',bg:'#fbf6ea',txt:'#2b2742',skin:'celestial',shop:'skin-celestial',icon:'moon'},
  'celestial-night':{name:'Небесный',bg:'#14172a',txt:'#e7dcc6',skin:'celestial',shop:'skin-celestial',icon:'moon',night:true,base:'celestial'},
  alisa:{name:'Страна чудес',bg:'#f8f3e6',txt:'#1c1a17',skin:'alisa',shop:'skin-alisa',icon:'heart'},
- 'alisa-night':{name:'Страна чудес',bg:'#0f1120',txt:'#e2dccb',skin:'alisa',shop:'skin-alisa',icon:'heart',night:true,base:'alisa'}
+ 'alisa-night':{name:'Страна чудес',bg:'#0f1120',txt:'#e2dccb',skin:'alisa',shop:'skin-alisa',icon:'heart',night:true,base:'alisa'},
+ starry:{name:'Звёздный',bg:'#edf2f4',txt:'#24343e',skin:'starry',shop:'skin-starry',icon:'compass'},
+ 'starry-night':{name:'Звёздный',bg:'#151e26',txt:'#d9e6ea',skin:'starry',shop:'skin-starry',icon:'compass',night:true,base:'starry'}
 };
 function themeBase(k){const v=THEME_VARIANTS[k]||SKIN_THEMES[k];return v&&v.base?v.base:k;}
 /** owned shop skin theme for a saved key, else null (unknown / not bought / not styled yet) */
@@ -102,6 +104,18 @@ SKIN_ICONS.pencil={
  'sun':'<circle cx="12" cy="12" r="4"/><path d="M10 13.5l3.5-3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M5 19l2.1-2.1M16.9 7.1 19 5"/>',
  'focus':'<path d="M3 7.5V3.2h4.5M16.5 3h4.5v4.5M21 16.5V21h-4.3M7.5 21H3v-4.5"/><circle cx="12" cy="12" r="3"/><path d="M10.6 12.8l2-2"/>',
  'settings':'<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
+};
+/* Starry navigation and reader controls use chart lines and small points of light. */
+SKIN_ICONS.starry={
+  'book-marked':'<path d="M12 6v14m0-14c-2.7-2.1-6-2.6-9-1v14c3-1.6 6.3-1.1 9 1 2.7-2.1 6-2.6 9-1V5c-3-1.6-6.3-1.1-9 1Z"/><path d="m6 12 2-2 2 4m5 1 3-4"/><g fill="currentColor" stroke="none"><circle cx="6" cy="12" r="1.2"/><circle cx="8" cy="10" r="1.2"/><circle cx="10" cy="14" r="1.2"/><circle cx="18" cy="11" r="1.2"/></g>',
+  'map':'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="m6 15 5-6 3 5 4-5"/><g fill="currentColor" stroke="none"><circle cx="6" cy="15" r="1.4"/><circle cx="11" cy="9" r="1.4"/><circle cx="14" cy="14" r="1.4"/><circle cx="18" cy="9" r="1.4"/></g>',
+  'target':'<circle cx="12" cy="12" r="8"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><path d="m12 8 1.1 2.9L16 12l-2.9 1.1L12 16l-1.1-2.9L8 12l2.9-1.1z" fill="currentColor" stroke="none"/>',
+  'gift':'<path d="M4 10h16v4H4zm2 4v7h12v-7m-6-4v11"/><path d="m12 3 1 2.5 2.5 1-2.5 1.1L12 10l-1-2.4-2.5-1.1 2.5-1z"/>',
+  'notebook':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 7H3m2 5H3m2 5H3m6-4 3-5 3 7"/><g fill="currentColor" stroke="none"><circle cx="9" cy="13" r="1.3"/><circle cx="12" cy="8" r="1.3"/><circle cx="15" cy="15" r="1.3"/></g>',
+  'settings':'<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/><circle cx="5" cy="17" r="1.6" stroke="none" fill="currentColor"/><circle cx="19" cy="7" r="1.6" stroke="none" fill="currentColor"/>',
+  'list':'<path d="m5 5 2 7-3 7M11 5h9M12 12h8M10 19h10"/><g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="4" cy="19" r="2"/></g>',
+  'bookmark':'<path d="M6 3.5h12v17l-6-4-6 4z"/><path d="m12 6 .9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="currentColor" stroke="none"/>',
+  'focus':'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"/><path d="m12 7 1.3 3.7L17 12l-3.7 1.3L12 17l-1.3-3.7L7 12l3.7-1.3z"/>'
 };
 /* «Небесный» (17.10): читалка — назад с искрой, «Слушать» с полумесяцем-волной, оглавление звёздочками, ночь = месяц со звездой, день = солнце-лучи,
    фокус = рамка со звездой, настройки = солнце-шестерёнка; награды = подарок со звездой, серия = солнце, уровень = звезда, профиль = лунный серп */
@@ -209,6 +223,7 @@ Object.keys(SKIN_ICONS_V2).forEach(function(k){Object.assign(SKIN_ICONS[k],SKIN_
 /* Confetti per skin (Джессика 17.10): sprite symbol names; unknown skin / no skin → default. A new skin adds its line here.
    «Эллада»: амфора, свиток, Гелиос, венок; «Бабочковый»: бабочка, цветы, кокон; «Карандашный»: карандаш, тетрадь. */
 const CONFETTI_SKIN={'':['sparkles','star','book-open','check'],pencil:['pencil','notebook-pen','star','sparkles'],
+  starry:['sparkles','star','map','compass'],
  }; /* «Эллада», «Бабочковый» — свои фигуры, CONFETTI_ART ниже */
 function confettiIcons(){const k=document.documentElement.dataset.skin||'';return CONFETTI_SKIN[k]||CONFETTI_SKIN[''];}
 /* Свои конфетти-фигуры скина (Джессика 17.10, листы-образцы): залитые фигуры вместо значков. {F} — заливка куска.
@@ -282,6 +297,8 @@ function applySkin(){if(typeof rqThemeSwitchFrame==='function')rqThemeSwitchFram
   const t=activeTheme(),h=document.documentElement;
   if(t.skin){h.dataset.skin=t.skin;if(t.night)h.dataset.theme='night';else delete h.dataset.theme;}
   else if(h.dataset.skin){delete h.dataset.skin;delete h.dataset.theme;}
+  if(t.skin==='starry')h.dataset.skinColor=shopWornColor(t.shop);
+  else if(h.dataset.skinColor)delete h.dataset.skinColor;
   applySkinIcons(t.skin||'');
   if(typeof libTitleSync==='function')libTitleSync(); /* 18.10: the title names the active filter («Библиотека» for all books) */
   const sk=t.skin||'';if(applySkin._last!==undefined&&applySkin._last!==sk){try{if(typeof renderLibrary==='function')renderLibrary();}catch(e){} /* covers are skin-drawn: re-render even when the library is behind settings / the reader */}

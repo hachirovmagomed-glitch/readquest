@@ -77,15 +77,19 @@ function renderPath(){
 }
 /* the road between nodes: one smooth S-curve per pair, drawn after layout (view only) */
 function pathLines(){
+  const starry=document.documentElement.dataset.skin==='starry';
   document.querySelectorAll('#pathBox .pathmap').forEach(function(m){
     const svg=m.querySelector('.pathline'),W=m.clientWidth,H=m.clientHeight,mr=m.getBoundingClientRect();
     const nodes=Array.from(m.querySelectorAll('.pathnode')).map(function(n){const d=n.querySelector('.pn-dot').getBoundingClientRect(),r=n.getBoundingClientRect();
       return {x:d.left-mr.left+d.width/2,y:d.top-mr.top+d.height/2,top:r.top-mr.top,bot:r.bottom-mr.top,done:n.classList.contains('done')};});
     svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('width',W);svg.setAttribute('height',H);
     let s='';
-    /* road: down from a dot, across in the gap between rows (never through a label), down into the next dot */
+    /* Keep links between the labels. Starry crosses the gap on a diagonal. */
     for(let i=1;i<nodes.length;i++){const a=nodes[i-1],b=nodes[i],my=(a.bot+b.top)/2,dir=b.x>a.x?1:-1,R=Math.min(18,Math.abs(b.x-a.x)/2,(my-a.y),(b.y-my));
-      s+='<path d="M'+a.x+' '+a.y+' V'+(my-R)+' Q'+a.x+' '+my+' '+(a.x+dir*R)+' '+my+' H'+(b.x-dir*R)+' Q'+b.x+' '+my+' '+b.x+' '+(my+R)+' V'+b.y+'" class="'+(a.done&&b.done?'on':'')+'"/>';}
+      const link=starry
+        ?'V'+(my-18)+' L'+b.x+' '+(my+18)
+        :'V'+(my-R)+' Q'+a.x+' '+my+' '+(a.x+dir*R)+' '+my+' H'+(b.x-dir*R)+' Q'+b.x+' '+my+' '+b.x+' '+(my+R);
+      s+='<path d="M'+a.x+' '+a.y+' '+link+' V'+b.y+'" class="'+(a.done&&b.done?'on':'')+'"/>';}
     svg.innerHTML=s;
   });
 }

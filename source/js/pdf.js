@@ -938,6 +938,10 @@ const PG_WOB=[2.5,2.1,3.4,1.9,3.1,2.7,1.9,3.0,1.8,2.8,1.9,1.9,2.8,3.8,2.0,2.3,3.
 const PG_KNOB=[8.3,7.7,8.4,7.9,8.2,7.6,8.1,8.3,7.8,8.2,7.7,8.4]; /* uneven radius → 18 px knob, hand-drawn outline */
 function pgArtSync(){
   const a=el('pgArt'),sl=el('pgSlider');if(!a||!sl)return;
+  if(document.documentElement.dataset.skin==='starry'){
+    const progress=R.pageCount>1?sl.valueAsNumber/Number(sl.max):1;
+    el('pgNum').style.setProperty('--st-progress',String(progress));
+  }
   if(!(typeof isPencil==='function'&&isPencil())||!sl.offsetWidth){if(a.childNodes.length)a.textContent='';a._w=0;return;}
   const W=sl.offsetWidth,H=sl.offsetHeight||44,cy=H/2,x0=PG_TH/2,x1=W-PG_TH/2;
   a.style.left=sl.offsetLeft+'px';a.style.top=sl.offsetTop+'px';a.setAttribute('width',W);a.setAttribute('height',H);a.setAttribute('viewBox','0 0 '+W+' '+H);

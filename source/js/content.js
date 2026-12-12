@@ -58,7 +58,7 @@ const SHOP_CATALOG=(function(){
   sk('pencil','Карандашный',0,'Графит на тёплой бумаге',[['graphite','Графит','#f3f0e7']]);
   sk('pergament','Пергамент',500,'Пиксельный свиток, перо и чернильница',[['classic','Классика','#e9d8a6'],['candle','Ночная свеча','#2a2118'],['sea','Морской','#cfe3e6']]);
   sk('gravyura','Гравюра',500,'Книжная гравюра: ельник, лиса, облака',[['day','День','#e8e4d6'],['night','Ночь','#1d2a26'],['autumn','Осень','#e9d2b0']]);
-  sk('starry','Звёздный',500,'Ночное небо и созвездия',[['base','Звёздный','#121a33'],['chart','Карта неба','#1c2440'],['dawn','Рассвет','#f1d9c8']]);
+  sk('starry','Звёздный',500,'Звёздные следы над горами и созвездия на книжных обложках',[['base','Звёздный','#285675'],['chart','Карта неба','#225e69'],['dawn','Рассвет','#5b5176']]);
   sk('dungeon','Подземелье',800,'Каменные своды и факелы',[['base','Подземелье','#1b1a1f'],['emerald','Изумруд','#10261f'],['ice','Лёд','#1a2630']]);
   sk('celestial','Небесный',800,'Небо на закате, золотые рамки и звёздная ночь',[['base','Небесный','#f6efe2']]); /* handoff/skins/celestial (17.10, прототип rannie/mockups/celestial); день и ночь внутри скина */
   sk('krik','Крик',800,'Экспрессия: закат и мост',[['base','Крик','#f0a35b'],['night','Ночь','#1f2340']]);
@@ -73,7 +73,7 @@ function shopMigrateId(id){if(typeof id!=='string')return id;if(SHOP_OLD_IDS[id]
 function shopItem(id){return SHOP_CATALOG.find(x=>x.id===id)||null;}
 /* audit 15.10 (Маня): a skin without its app styling yet is «Скоро» — no «Купить», buy() refuses. Already bought on /test/: stays owned, no refund.
    A skin joins this list in the build that ships its styling (tests may push ids to exercise the buy contract). */
-const SHOP_READY=['skin-pencil','skin-ellada','skin-babochkovyi','skin-celestial','skin-alisa'];
+const SHOP_READY=['skin-pencil','skin-ellada','skin-babochkovyi','skin-celestial','skin-alisa','skin-starry'];
 function shopReady(id){const it=shopItem(id);if(!it)return false;const sid=it.type==='skin'?it.id:it.skin;
   return SHOP_READY.indexOf(sid)>=0;}
 /** owned: bought (S.owned) or free (price 0 skin) or bundled colour of an owned skin */
@@ -82,6 +82,7 @@ function shopOwns(id){const it=shopItem(id);if(!it)return false;
   if(it.bundled)return shopOwns(it.skin);
   return (S.owned||[]).indexOf(id)>=0;}
 function shopBundled(skinId){return (SHOP_CATALOG.find(x=>x.type==='color'&&x.skin===skinId&&x.bundled)||{}).id||null;}
+function shopWornColor(skinId){const c=shopItem(SET.color);return c&&c.skin===skinId&&shopOwns(c.id)?c.id:shopBundled(skinId);}
 /** buy(id): one function, one NS_v1 write, idempotent; devMoney has no effect. → {ok, reason?} */
 function buy(id){
   if(window.__rqWriter&&!window.__rqWriter.mayWrite())return {ok:false,reason:'passive'};
@@ -136,17 +137,71 @@ function shopState(it){
   }
   return null;
 }
+const SHOP_COVER_ART=new Set(['skin-pencil','skin-ellada','skin-babochkovyi','skin-celestial','skin-alisa','skin-starry']);
+const SHOP_SCREEN_LABELS={library:'Библиотека',reader:'Читалка'};
+const SHOP_LIGHT_LABELS={day:'День',night:'Ночь'};
+let shopPreviewScreen='library',shopPreviewLight='day';
+function shopSwatch(swatch,cls){
+  return '<span class="'+cls+'" aria-hidden="true" style="background:'+swatch+'"></span>';
+}
+function shopDetailColor(it){
+  const trying=shopItem(shopTrying);
+  if(trying&&trying.skin===it.id)return trying;
+  return shopItem(shopWorn()===it.id?shopWornColor(it.id):shopBundled(it.id));
+}
+function shopPreviewSrc(it,color){
+  const skin=it.id.slice(5);
+  const variant=it.id==='skin-starry'&&color&&!color.bundled?'-'+color.id.slice(('color-'+skin+'-').length):'';
+  return 'skins/shop-previews/'+skin+variant+'-'+shopPreviewScreen+'-'+shopPreviewLight+'.webp';
+}
+function shopPreviewAlt(it,color){
+  const variant=it.id==='skin-starry'&&color&&!color.bundled?' · '+color.name:'';
+  return SHOP_SCREEN_LABELS[shopPreviewScreen]+' · '+it.name+variant+' · '+SHOP_LIGHT_LABELS[shopPreviewLight];
+}
+function shopPreviewButtons(group,label,options,selected){
+  return '<div class="sp-preview-options" role="group" aria-label="'+label+'">'+
+    Object.entries(options).map(([id,title])=>'<button type="button" data-preview-group="'+group+'" data-preview-value="'+id+
+      '" aria-pressed="'+(id===selected)+'">'+title+'</button>').join('')+'</div>';
+}
+function shopDetailPreview(it,color){
+  if(!SHOP_COVER_ART.has(it.id)){const swatch=color?color.sw:'#ccc';return shopSwatch(swatch,'spphone')+shopSwatch(swatch,'spphone');}
+  return '<div class="sp-preview">'+
+    '<div class="sp-preview-controls">'+
+    shopPreviewButtons('screen','Экран предпросмотра',SHOP_SCREEN_LABELS,shopPreviewScreen)+
+    shopPreviewButtons('light','Палитра предпросмотра',SHOP_LIGHT_LABELS,shopPreviewLight)+'</div>'+
+    '<img class="sp-preview-image" src="'+shopPreviewSrc(it,color)+'" width="390" height="470" alt="'+esc(shopPreviewAlt(it,color))+'"></div>';
+}
+el('shopDetail').addEventListener('click',function(e){
+  const b=e.target.closest('button[data-preview-group]');if(!b)return;
+  const it=shopItem(shopOpen);if(!it)return;
+  if(b.dataset.previewGroup==='screen')shopPreviewScreen=b.dataset.previewValue;
+  else shopPreviewLight=b.dataset.previewValue;
+  b.parentElement.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));
+  const img=el('shopDetail').querySelector('.sp-preview-image');
+  const color=shopDetailColor(it);
+  img.src=shopPreviewSrc(it,color);
+  img.alt=shopPreviewAlt(it,color);
+});
 function renderShopPane(){
   const box=el('shopList');if(!box)return;
   if(el('lookBalance'))el('lookBalance').textContent=coinsP(S.gold); /* balance as text next to «Магазин скинов» */
-  box.innerHTML=SHOP_CATALOG.filter(x=>x.type==='skin').map(function(it){
+  box.onkeydown=function(e){
+    if(!e.target.matches('.shopcard')||(e.key!=='Enter'&&e.key!==' '))return;
+    e.preventDefault();
+    openShopDetail(e.target.dataset.id);
+  };
+  const skins=SHOP_CATALOG.filter(x=>x.type==='skin').sort((a,b)=>Number(shopReady(b.id))-Number(shopReady(a.id)));
+  box.innerHTML=skins.map(function(it){
     const st=shopState(it), sw=(SHOP_CATALOG.find(x=>x.skin===it.id&&x.bundled)||{}).sw||'#ccc';
+    const cover=SHOP_COVER_ART.has(it.id)
+      ? '<img class="shopcov shopcov-art" src="skins/shop-covers/'+it.id.slice(5)+'.webp" width="600" height="400" alt="" loading="lazy" decoding="async">'
+      : shopSwatch(sw,'shopcov');
     const cta=st.k==='buy'?'<button type="button" class="buy shopcta" onclick="event.stopPropagation();shopBuyAsk(\''+it.id+'\')">Купить</button>'
       :st.k==='owned'?'<button type="button" class="buy shopcta" onclick="event.stopPropagation();wear(\''+it.id+'\');shopRefresh()">Надеть</button>'
       :st.k==='worn'?'<button type="button" class="buy shopcta st-worn" disabled>'+rqIcon('check',16)+'Надето</button>' /* audit 19.10 SHOP-02: on = outline + tick, off = dashed */
       :'<button type="button" class="buy shopcta st-off" disabled>'+esc(st.t)+'</button>';
     return '<div role="button" tabindex="0" class="shopcard" data-id="'+it.id+'" data-st="'+st.k+'" onclick="openShopDetail(\''+it.id+'\')">'+
-      '<span class="shopcov" style="background:'+sw+'"></span><span class="shopname">'+esc(it.name)+'</span>'+
+      cover+'<span class="shopname">'+esc(it.name)+'</span>'+
       '<span class="shopprice">'+(it.price?coinsP(it.price):'Бесплатно')+'</span>'+(st.k==='owned'&&it.price?'<span class="shopst">'+esc(st.t)+'</span>':'')+cta+'</div>';
   }).join('');
   /* test build only (namespace rqt, not URL): +1000 coins through the normal write gate */
@@ -159,6 +214,7 @@ let shopListScroll=0; /* list scroll position: memory only, never stored */
 function shopScroller(){const l=el('look');return l&&l.querySelector('.scroll');}
 function shopRefresh(){renderShopPane();try{renderSettings();}catch(e){}}
 function openShopDetail(id){const rs=shopScroller();if(shopOpen===null&&rs)shopListScroll=rs.scrollTop;
+  shopPreviewScreen='library';shopPreviewLight='day';
   shopOpen=id;shopTrying=null;renderShopDetail();const d=el('shopDetail');if(d){d.hidden=false;const b=d.querySelector('.spbody');if(b)b.scrollTop=0;}
   navPush('shopskin');}
 function shopBack(){const was=shopOpen!==null;closeShopDetail();if(was&&navState()==='shopskin')try{history.back();}catch(e){}}
@@ -169,25 +225,24 @@ function renderShopDetail(){
   const d=el('shopDetail');if(!d)return;const it=shopItem(shopOpen);if(!it){d.hidden=true;const sc=el('shopDetailScrim');if(sc)sc.hidden=true;return;}
   const owned=shopOwns(it.id), worn=shopWorn()===it.id;
   const cols=SHOP_CATALOG.filter(x=>x.type==='color'&&x.skin===it.id);
-  const sel=shopTrying&&shopItem(shopTrying)&&shopItem(shopTrying).skin===it.id?shopTrying:(worn&&SET.color)||shopBundled(it.id);
-  const selIt=shopItem(sel);
+  const selIt=shopDetailColor(it),sel=selIt&&selIt.id;
   let btn,act;const ready=shopReady(it.id);
   if(!ready){btn='Скоро';act='';} /* audit 15.10: no styling yet → nothing to buy or wear */
   else if(!owned){btn='Купить скин за '+coinsP(it.price);act='shopBuyAsk(\''+it.id+'\')';}
   else if(selIt&&!selIt.bundled&&!shopOwns(sel)){btn='Купить расцветку за '+coinsP(selIt.price);act='shopBuyAsk(\''+sel+'\')';}
-  else if(worn&&(!selIt||SET.color===sel)){btn='Надето';act='';}
+  else if(worn&&(!selIt||shopWornColor(it.id)===sel)){btn='Надето';act='';}
   else {btn='Надеть';act='wear(\''+(selIt?sel:it.id)+'\');shopRefresh()';}
   const state=worn?'<span class="spst on">Надето</span>':owned?'<span class="spst">'+(it.price?'Куплено':'Бесплатно')+'</span>':'<span class="spst">'+coinsP(it.price)+'</span>';
-  const prev=(selIt&&selIt.sw)||'#ccc';
+  const preview=shopDetailPreview(it,selIt);
   d.innerHTML='<div class="sphead"><button type="button" id="shopBack" class="spback" onclick="shopBack()" aria-label="Назад">'+rqIcon('arrow-left',22)+'</button>'+
       '<b class="shopdh">'+esc(it.name)+'</b><div class="spacer"></div><span class="chip">'+coinsP(S.gold)+'</span></div>'+
-    '<div class="spbody"><div class="spprev"><span class="spphone" style="background:'+prev+'"></span><span class="spphone" style="background:'+prev+'"></span></div>'+
+    '<div class="spbody"><div class="spprev">'+preview+'</div>'+
     '<div class="row sptitle"><b>'+esc(it.name)+'</b><div class="spacer"></div>'+state+'</div>'+
     '<div class="spdesc">'+esc(it.desc||'')+'</div>'+
-    '<div class="row shopcols-h"><span>Расцветки</span><div class="spacer"></div><small>'+(owned?'первая — со скином':'сначала купите скин')+'</small></div><div class="shopcols">'+
+    (cols.length>1||!ready?'<div class="row shopcols-h"><span>Расцветки</span><div class="spacer"></div><small>'+(owned?'первая — со скином':'сначала купите скин')+'</small></div><div class="shopcols">'+
     cols.map(function(c){return '<button type="button" class="shopcol'+(c.id===sel?' on':'')+'" data-id="'+c.id+'" onclick="shopTryOn(\''+c.id+'\')">'+
       '<span class="shopcov" style="background:'+c.sw+'"></span><small>'+esc(c.name)+'</small><small class="shopcp">'+(c.bundled?'Со скином':shopOwns(c.id)?'Куплено':coinsP(c.price))+'</small></button>';}).join('')+'</div>'+
-    '<div class="spdesc" style="font-size:12px">'+(!ready?'Оформление этого скина появится в одной из следующих сборок.':owned?'Нажмите на расцветку, чтобы примерить её на экранах выше.':'Расцветки можно примерить сейчас, купить — после покупки скина.')+'</div></div>'+
+    '<div class="spdesc" style="font-size:12px">'+(!ready?'Оформление этого скина появится в одной из следующих сборок.':owned?'Нажмите на расцветку, чтобы примерить её на экранах выше.':'Расцветки можно примерить сейчас, купить — после покупки скина.')+'</div>':'')+'</div>'+
     '<div class="spfoot"><button type="button" class="buy shopbuy"'+(act?' onclick="'+act+'"':' disabled')+(ready&&!owned&&S.gold<it.price?' disabled':'')+'>'+btn+'</button>'+
     '<div class="spcap">'+(!ready?(owned?'Куплено · наденете, когда выйдет оформление':'Купить можно будет, когда выйдет оформление'):worn?'Этот скин сейчас на вас':owned?'Куплено · можно сменить в любой момент':'Монеты дают квесты за чтение')+'</div></div>';
 }

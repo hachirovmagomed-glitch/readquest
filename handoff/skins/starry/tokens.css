@@ -1,0 +1,120 @@
+/* «Звёздный» keeps the atlas around the book. The book's flat paper colours live in SKIN_THEMES. */
+[data-skin="starry"] {
+  --st-paper:#e1ebef;
+  --st-panel:#f0f5f6;
+  --st-panel-hi:#d2e3ea;
+  --st-text:#172f3d;
+  --st-ink:#215577;
+  --st-mist:#4a6270;
+  --st-chart:#9eb8c7;
+  --st-on-ink:#f5fafc;
+  --st-plate:#285675;
+  --st-horizon:#9b6b91;
+  --st-plate-edge:#15364e;
+  --st-plate-line:#bcdaeb;
+  --rq-bg:var(--st-paper);
+  --rq-surface:var(--st-panel);
+  --rq-surface-2:var(--st-panel-hi);
+  --rq-sheet:var(--st-panel);
+  --rq-text:var(--st-text);
+  --rq-text-2:var(--st-mist);
+  --rq-text-disabled:color-mix(in srgb,var(--st-mist) 72%,var(--st-panel));
+  --rq-line:color-mix(in srgb,var(--st-chart) 80%,var(--st-panel));
+  --rq-border-strong:color-mix(in srgb,var(--st-mist) 58%,var(--st-panel));
+  --rq-focus:var(--st-ink);
+  --rq-accent:var(--st-ink);
+  --rq-accent-pressed:color-mix(in srgb,var(--st-ink) 86%,var(--st-text));
+  --rq-accent-text:var(--st-ink);
+  --rq-accent-tint:color-mix(in srgb,var(--st-ink) 12%,var(--st-panel));
+  --rq-accent-border:color-mix(in srgb,var(--st-ink) 40%,var(--st-panel));
+  --rq-on-accent:var(--st-on-ink);
+  --rq-control-on:var(--rq-on-accent);
+  --rq-coin:var(--st-ink);
+  --rq-coin-tint:var(--rq-accent-tint);
+  --rq-success:#28604c;
+  --rq-success-tint:#ddece5;
+  --rq-danger:#922f43;
+  --rq-danger-tint:#f5e1e6;
+  --rq-badge-bg:var(--st-ink);
+  --rq-badge-text:var(--rq-on-accent);
+  --rq-scrim:rgba(5,9,20,.75);
+  --rq-toast-game-bg:var(--st-panel-hi);
+  --rq-toast-game-fg:var(--st-ink);
+  --rq-toast-info-bg:var(--st-panel-hi);
+  --rq-toast-info-fg:var(--rq-text);
+  --rq-toast-info-icon:var(--st-ink);
+  --rq-toast-info-border:var(--rq-border-strong);
+  --rq-toast-error-bg:var(--rq-danger);
+  --rq-toast-error-fg:#fff5f7;
+  --rq-shadow-1:0 1px 3px rgba(12,30,44,.12);
+  --rq-shadow-2:0 3px 12px rgba(12,30,44,.16);
+  --rq-shadow-3:0 12px 36px rgba(12,30,44,.26);
+  --rq-font-ui:"Manrope",system-ui,sans-serif;
+  --rq-font-display:var(--rq-font-ui);
+  --rq-font-num:ui-monospace,"Liberation Mono",monospace;
+  --rq-radius-xs:3px;
+  --rq-radius-sm:5px;
+  --rq-radius-md:8px;
+  --rq-radius-lg:12px;
+  --rq-icon-stroke:1.75;
+}
+[data-skin="starry"][data-theme="night"] {
+  --st-paper:#131e25;
+  --st-panel:#1c2b34;
+  --st-panel-hi:#263b45;
+  --st-text:#e7f2f5;
+  --st-ink:#add5e7;
+  --st-mist:#bbcdd5;
+  --st-chart:#45606e;
+  --st-on-ink:#142632;
+  --rq-success:#abddc5;
+  --rq-success-tint:#233b36;
+  --rq-danger:#ffb9c3;
+  --rq-danger-tint:#422635;
+  --rq-toast-error-fg:#251420;
+  --rq-shadow-3:0 12px 36px rgba(6,12,17,.55);
+}
+[data-skin="starry"][data-skin-color="color-starry-chart"] {
+  --st-paper:#d7eae9;
+  --st-panel:#e8f4f3;
+  --st-panel-hi:#cae3e3;
+  --st-chart:#92b7b8;
+  --st-text:#153439;
+  --st-ink:#195960;
+  --st-mist:#416466;
+  --st-plate:#225e69;
+  --st-horizon:#549e99;
+  --st-plate-edge:#163b48;
+  --st-plate-line:#addadd;
+}
+[data-skin="starry"][data-skin-color="color-starry-chart"][data-theme="night"] {
+  --st-paper:#101f23;
+  --st-panel:#193036;
+  --st-panel-hi:#263f45;
+  --st-chart:#45666d;
+  --st-text:#e2f2f1;
+  --st-ink:#a7dce0;
+  --st-mist:#b9d1d3;
+}
+[data-skin="starry"][data-skin-color="color-starry-dawn"] {
+  --st-paper:#e9e5ee;
+  --st-panel:#f5eff3;
+  --st-panel-hi:#e2dce9;
+  --st-chart:#b8adc3;
+  --st-text:#332a42;
+  --st-ink:#654d77;
+  --st-mist:#63586e;
+  --st-plate:#5b5176;
+  --st-horizon:#cd8998;
+  --st-plate-edge:#3c3255;
+  --st-plate-line:#d8cce8;
+}
+[data-skin="starry"][data-skin-color="color-starry-dawn"][data-theme="night"] {
+  --st-paper:#201b2a;
+  --st-panel:#2d2538;
+  --st-panel-hi:#3a3047;
+  --st-chart:#635671;
+  --st-text:#f3ecf7;
+  --st-ink:#d8c8ed;
+  --st-mist:#d2c7dc;
+}

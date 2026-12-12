@@ -148,9 +148,12 @@ await p.evaluate(() => { const j = el('jumpBack'); if (j && !j.classList.contain
 { await p.evaluate(() => { const ch = bfChapters(); goPage(ch[4].page + 1, false); }); await sleep(300);
   await p.evaluate(() => { showChrome(); el('btnPanel').click(); renderPanel('toc'); }); await sleep(400);
   const t = await p.evaluate(() => { const rows = [...document.querySelectorAll('#panelBody .prow')], ch = bfChapters(), on = document.querySelector('#panelBody .prow.on');
+    const bar = on?.querySelector('.ptocbar');
     return { sum: (document.querySelector('#panelBody .ptocsum') || {}).textContent, pages: rows.map(r => r.querySelector('.ppg').textContent), want: ch.map(c => String(c.page + 1)),
-      done: rows.map(r => r.classList.contains('pdone')), onIdx: rows.indexOf(on), sub: on && on.querySelector('.psub').textContent }; });
+      done: rows.map(r => r.classList.contains('pdone')), onIdx: rows.indexOf(on), sub: on && on.querySelector('.psub').textContent,
+      fill: bar?.firstElementChild.style.width, progressCount: document.querySelectorAll('#panelBody .ptocbar').length }; });
   ok('«Главы»: «Глава 5 из 8 · книга прочитана на N%», every chapter shows its page, chapters 1-4 checked, the current one says how far into it', /^Глава 5 из 8 · книга прочитана на \d+%$/.test(t.sum) && JSON.stringify(t.pages) === JSON.stringify(t.want) && t.onIdx === 4 && t.done.join() === 'true,true,true,true,false,false,false,false' && /^\d+% главы · (ещё \d+ стр\.|последняя страница)$/.test(t.sub), t);
+  ok('the current chapter alone displays a progress bar matching the printed percentage', t.progressCount === 1 && t.fill === t.sub?.match(/^\d+%/)?.[0], t);
   if (SHOTS) await shot('360-9-glavy');
   /* 25.10 (Джессика: «нажимаю на главу — сразу бросает в чтение; хочу выходить из "Глав" сама») */
   const y0 = await p.evaluate(() => { const b = el('panelBody'); b.scrollTop = 40; return b.scrollTop; });

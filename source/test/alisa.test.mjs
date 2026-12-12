@@ -43,14 +43,14 @@ const sw = await (await fetch(BASE + 'sw.js')).text(), tokCss = await (await fet
 const fw = sw.match(/fonts\/alisa-[a-z-]+\.woff2/g) || [];
 ok('4b precache: the 3 alisa woff2; tokens.css carries the skin, no @import, no book font of its own', fw.length === 3 && /\[data-skin="alisa"\]/.test(tokCss) && !/@import/.test(tokCss) && !/\[data-skin="alisa"\][^}]*--rq-font-read/.test(tokCss), fw);
 
-// 5. app screens: hatch + falling things on the root, card covers, ex-libris frames, the ace for «Читать»
+// 5. library: quiet paper, a narrow checkerboard strip, card covers and the ace for «Читать»
 await p.evaluate(() => { navGo('library'); renderLibrary(); }); await sleep(400);
 const lib = await p.evaluate(() => { const root = getComputedStyle(document.documentElement), cv = document.querySelectorAll('#shelf .al-cover'), brd = document.querySelector('#botnav .botnav-read .brd'), bc = brd && getComputedStyle(brd);
-  return { fall: /data:image\/svg/.test(root.backgroundImage) && /repeating-linear-gradient/.test(root.backgroundImage), body: getComputedStyle(document.body).backgroundColor,
+  return { paper: !/data:image\/svg|conic-gradient/.test(root.backgroundImage) && /repeating-linear-gradient/.test(root.backgroundImage), band: /conic-gradient/.test(getComputedStyle(el('libHead'), '::after').backgroundImage), body: getComputedStyle(document.body).backgroundColor,
     covers: cv.length, kinds: [...cv].map(c => c.className.replace('al-cover ', '')), title: cv[0] && getComputedStyle(cv[0].querySelector('.al-t')).fontFamily,
     ace: bc && /data:image\/svg/.test(bc.backgroundImage) && bc.transform !== 'none', aceIc: brd && getComputedStyle(brd.querySelector('.ic')).display,
     nav: getComputedStyle(document.getElementById('botnav')).borderTopStyle, sw: document.documentElement.scrollWidth <= innerWidth }; });
-ok('5 library: hatch + falling things on the root, body transparent, playing-card covers with the title in Playfair SC', lib.fall && lib.body === 'rgba(0, 0, 0, 0)' && lib.covers >= 1 && /Playfair/.test(lib.title || ''), lib);
+ok('5 library: quiet paper, checkerboard in the header strip, playing-card covers with Playfair SC', lib.paper && lib.band && lib.body === 'rgba(0, 0, 0, 0)' && lib.covers >= 1 && /Playfair/.test(lib.title || ''), lib);
 ok('5b «Читать» = the ace of hearts (svg card, tilted, no icon on it); the nav is an ink-framed panel; no sideways scroll', lib.ace && lib.aceIc === 'none' && lib.nav === 'solid' && lib.sw, lib);
 const hd = await p.evaluate(() => { navGo('profile'); const row = document.querySelector('#profile .wrap > .row:first-child'), a = row && getComputedStyle(row, '::after');
   const gc = document.querySelector('.goalcard'); return { div: !!a && /data:image\/svg/.test(a.backgroundImage), corners: gc ? (getComputedStyle(gc).backgroundImage.match(/url\(/g) || []).length : 0 }; });
@@ -134,8 +134,8 @@ const tail = await p.evaluate(async () => { const b = el('quoteBox'); b.innerHTM
   return { svg: !!b.querySelector('.al-tail textPath'), text: b.querySelector('.emptyhint').textContent.includes('Выделите') }; });
 ok('11f «Mouse\'s Tale»: the empty-quotes hint runs down a tail, the plain text stays', tail.svg && tail.text, tail);
 await p.evaluate(() => { toggleAppNight(); navGo('rewards'); navGo('library'); }); await sleep(100);
-const mir = await p.evaluate(() => ({ a: getComputedStyle(document.getElementById('libTitle')).animationName, fall: /data:image\/svg/.test(getComputedStyle(document.documentElement).backgroundImage) }));
-ok('11g night = Looking-Glass: the title flips in from the mirror', mir.a === 'alMirror' && mir.fall, mir);
+const mir = await p.evaluate(() => ({ a: getComputedStyle(document.getElementById('libTitle')).animationName, paper: !/data:image\/svg|conic-gradient/.test(getComputedStyle(document.documentElement).backgroundImage), band: /conic-gradient/.test(getComputedStyle(el('libHead'), '::after').backgroundImage) }));
+ok('11g night = Looking-Glass: the title flips over quiet paper with a checkerboard strip', mir.a === 'alMirror' && mir.paper && mir.band, mir);
 await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 const calm = await p.evaluate(() => { alFall(); const r = alRabbit(true); return { fall: !!document.querySelector('#alFall.on'), r, a: getComputedStyle(document.getElementById('libTitle')).animationName }; });
 ok('11h reduced motion: no fall, no rabbit, no mirror', !calm.fall && calm.r === false && calm.a === 'none', calm);

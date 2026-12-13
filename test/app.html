@@ -36,7 +36,7 @@
   'use strict';
   var KEY=window.RQ_NS+'diag', MAX=5;
   var sw=false;try{sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);}catch(e){}
-  var run={id:Math.random().toString(36).slice(2,10),t0:Date.now(),build:'20261115-1333',url:location.pathname,ua:navigator.userAgent,onLine:navigator.onLine,sw:sw,
+  var run={id:Math.random().toString(36).slice(2,10),t0:Date.now(),build:'20261213-readquest',url:location.pathname,ua:navigator.userAgent,onLine:navigator.onLine,sw:sw,
     locks:!!(navigator.locks&&navigator.locks.request),vis:document.visibilityState,ls:window.__rqLs0||null,steps:[]};
   var FLUSH_AT={'acquire-out':1,'storage-out':1,'watchdog':1,'library':1,'late-recover':1,'error':1,'rejection':1,'other-window':1,'demote':1};
   /* merge on every flush: two windows (writer + passive) must not overwrite each other's runs */
@@ -106,7 +106,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="tokens.css?v=20261115-1333"><!-- 1в: handoff/stage1-final/tokens.css, copied by build-dist.sh; BEFORE the app styles so the app :root keeps its own --bg/--card/... -->
+<link rel="stylesheet" href="tokens.css?v=20261213-readquest"><!-- 1в: handoff/stage1-final/tokens.css, copied by build-dist.sh; BEFORE the app styles so the app :root keeps its own --bg/--card/... -->
 <style>
 :root{
   --bg:#0c2127; --card:#143039; --card2:#1d4250; --txt:#e8f1f2; --muted:#8fb0b5;
@@ -545,7 +545,7 @@ html[data-skin="pencil"] .fzcard .fzrk b{color:var(--txt);text-shadow:none}
 #jumpBack.hidden,#jumpMark.hidden,#reader.focus #jumpBack,#reader.focus #jumpMark{display:none}
 #reader.barsoff #jumpMark{display:none}
 /* audit 19.10 RD-JMP-01: «‹ на стр. N» only with the panels, never over the clean page or an open sheet (the jump is kept until a normal turn) */
-#reader.barsoff #jumpBack,#reader:has(.sheet:not(.hidden)) #jumpBack,#reader:has(.sheet:not(.hidden)) #jumpMark{display:none}
+#reader.barsoff #jumpBack:not(.reading-return),#reader:has(.sheet:not(.hidden)) #jumpBack,#reader:has(.sheet:not(.hidden)) #jumpMark{display:none}
 /* 20.10 лупа (js/book-find.js): the search screen over the book = the reader header (.rhead: bar colours of every skin) + the list
    on the app background; matches marked with the accent tint, page number on the right. «‹ 3 из 57 › ✕» = the jumpBack pill on the right. */
 .bfind{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;background:var(--bg);color:var(--txt)}
@@ -1068,6 +1068,8 @@ html[data-skin="pencil"] .cover:has(>img[data-cv],>img.cv-net)::after{background
 #panelBody .prow .pcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #panelBody .prow .ptt{min-width:0}
 #panelBody .prow .psub{font-size:0.75rem;font-weight:500;line-height:1.25}
+#panelBody .ptocbar{display:block;width:min(100%,8.5rem);height:4px;margin-top:3px;overflow:hidden;border-radius:var(--rq-radius-pill);background:color-mix(in srgb,var(--ptoc-ink,currentColor) 25%,transparent)}
+#panelBody .ptocbar i{display:block;height:100%;border-radius:inherit;background:var(--ptoc-fill,var(--ptoc-ink,currentColor))}
 #panelBody .prow .ppg{flex:none;min-width:2.2em;text-align:right;font-size:0.75rem;font-weight:500;font-variant-numeric:tabular-nums}
 #panelBody .prow .pck{flex:none;display:inline-flex;color:var(--accent)}
 #panelBody .ptocsum{font-size:0.75rem;color:var(--muted);padding:0 4px 8px}
@@ -1143,7 +1145,8 @@ html[data-skin="pencil"] .cover:has(>img[data-cv],>img.cv-net)::after{background
 .dhead{display:flex;align-items:center;gap:12px;padding:10px 18px 18px;border-bottom:1px solid var(--card2);margin-bottom:8px}
 .dstat{font-size:0.75rem;color:var(--muted);margin-top:2px}.dbar{height:5px;border-radius:var(--rq-radius-xs);background:var(--card2);margin:5px 0 3px;overflow:hidden}.dbar i{display:block;height:100%;background:var(--accent);width:0}
 .dava{width:48px;height:48px;border-radius:50%;flex:none;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.125rem;color:var(--accent)}.dname{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dgold{color:var(--txt);font-weight:600}
-#dList{display:flex;flex-direction:column;padding:0 10px}
+#dList{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px}
+#drawer :is(.dhead,#dNight,.dcap),#dList > *{flex-shrink:0}
 /* 18.10 (Джессика, как в Habitica): разделы меню. Заголовок раздела — полоса на всю ширину меню, герой в шапке */
 #dList .dsec{margin:10px -10px 4px; /* audit 19.10 DRW-01: --muted, ≥4.5:1 in every theme */padding:6px 22px;font-size:0.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:color-mix(in srgb,var(--txt) 6%,transparent)}
 #dList .dsec:first-child{margin-top:0}
@@ -1628,6 +1631,20 @@ body.pixel .charpanel .cbtn,body.pixel .charpanel .swatch{border-radius:0}
 .continuecard{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--rq-radius-md);padding:10px 12px;margin-top:12px}
 .continuecard .cover{width:40px;height:56px;border-radius:var(--rq-radius-xs);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:1.5rem;background:var(--card2);flex:none}
 .continuecard .cover img{width:100%;height:100%;object-fit:cover}
+.continuebody{flex:1;min-width:0;text-align:left}
+.continuebody b,.continuechapter{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.continuelabel,.continuechapter,.continueexcerpt{color:var(--muted)}
+.continuelabel{display:block;font-size:.6875rem;text-transform:uppercase}
+.continuechapter{font-size:.8125rem;margin-top:3px}
+.continueexcerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.8125rem;line-height:1.35;margin-top:3px}
+.continuebody .pbar{margin-top:6px}
+.continuearrow{font-size:1.375rem;opacity:.6}
+#jumpBack.reading-return .jb{font-size:.75rem;padding-inline:6px 8px}
+#reader:has(#panel:not(.hidden)) #jumpBack.reading-return{display:none}
+#chapterComplete .fzbtns{margin-top:8px}
+#chapterSession[hidden]{display:none}
+#chapterSessionBtn{align-self:start}
+
 .bossmob{width:54px;height:54px;flex:none;border-radius:var(--rq-radius-md);background:linear-gradient(160deg,#3a1f2a,#241019);display:flex;align-items:center;justify-content:center;font-size:2rem;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
 .dailycard{width:100%;display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,#caa23a,#e6c052);color:#3a2b08;border:none;border-radius:var(--rq-radius-md);padding:12px 14px;margin-top:12px;font-size:0.9375rem;font-weight:600}
 .hours{display:flex;align-items:flex-end;gap:2px;height:52px;margin-top:8px}
@@ -1707,6 +1724,7 @@ body.rew-open .screen:not(#rewardsSheet){visibility:hidden}
 #shopList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .shopcard{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border-radius:var(--rq-radius-md);background:var(--card);text-align:left;min-width:0}
 .shopcard .shopcov{display:block;width:100%;aspect-ratio:3/2;border-radius:var(--rq-radius-sm);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.shopcard .shopcov-art{height:auto;object-fit:cover}
 .shopcard .shopname{font-weight:700}
 .shopcard .shopprice{font-size:0.8125rem}
 .shopcard .shopst{font-size:0.75rem;color:var(--muted)}
@@ -1719,6 +1737,13 @@ body.rew-open .screen:not(#rewardsSheet){visibility:hidden}
 .spbody{flex:1;overflow-y:auto;min-height:0}
 .spprev{display:flex;gap:12px;justify-content:center;margin:8px 0 14px}
 .spphone{width:44%;aspect-ratio:9/16;border-radius:var(--rq-radius-md);box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
+.sp-preview{width:min(100%,390px);min-width:0}
+.sp-preview-controls{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px}
+.sp-preview-options{display:flex;gap:2px;padding:2px;border-radius:var(--rq-radius-sm);background:var(--card2)}
+.sp-preview-options button{min-height:44px;padding:0 8px;border-radius:var(--rq-radius-sm);color:var(--txt);font-size:.8125rem;font-weight:600;white-space:nowrap}
+.sp-preview-options button[aria-pressed="true"]{background:var(--rq-accent-tint);color:var(--rq-accent-text);box-shadow:inset 0 0 0 1px var(--rq-accent-border)}
+.sp-preview-options button:focus-visible{outline:2px solid var(--rq-focus);outline-offset:1px}
+.sp-preview-image{display:block;width:100%;height:auto;aspect-ratio:39/47;border-radius:var(--rq-radius-sm);border:1px solid var(--rq-line);background:var(--card)}
 .sptitle{align-items:baseline}.sptitle b{font-size:1.5rem}
 .spst{font-weight:600}.spst.on{color:var(--accent)}
 .spdesc{font-size:0.875rem;color:var(--muted);margin:4px 0 12px}
@@ -3012,7 +3037,7 @@ html[data-rs="candle"] .rmrul{background:#0b0805;opacity:.82}html[data-rs="candl
 #rmNote.tlwb .rmnh b{font-family:Georgia,serif;font-size:1rem;color:var(--txt)}
 @media (max-width:380px){.tlcard{gap:10px;padding:10px}.tlic{width:38px;height:38px}#tlBar .tlcol{width:30px;height:30px}}
 </style>
-<link rel="stylesheet" href="skins/skins.css?v=20261115-1333"><!-- shop skins: generic bridge + per-skin decor; AFTER the app styles (same specificity wins by order) -->
+<link rel="stylesheet" href="skins/skins.css?v=20261213-readquest"><!-- shop skins: generic bridge + per-skin decor; AFTER the app styles (same specificity wins by order) -->
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="rqPencil" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9"/></filter><filter id="rqPdfTone" color-interpolation-filters="sRGB"><feColorMatrix id="rqPdfToneM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
@@ -3670,6 +3695,10 @@ body:has(#reader:not(.hidden)) #rqTestBanner{top:0!important;height:3px!importan
   <div id="pgLine"><span id="rqPausedTag">Пауза</span><span id="hgChip" hidden></span><span id="fzChip" role="status"></span><span id="rxClock" aria-hidden="true"></span><span id="rxInfo" aria-hidden="true"></span><span id="pgNum" aria-hidden="true"></span><span id="focusCount" role="img"></span></div>
   <i id="fzLine" aria-hidden="true"></i><!-- 25.10 «Фокус»: thin line of the round (js/focus.js) -->
   <div id="fzHold" class="fzcard hidden" role="alertdialog" aria-labelledby="fzHoldT"><p id="fzHoldT"></p><p class="fzsub">Если это был звонок или что-то срочное, круг можно продолжить один раз. Минуты за время выхода не идут.</p><div class="fzbtns"><button type="button" class="cta" id="fzHoldGo">Продолжить круг</button><button type="button" class="ghostbtn" id="fzHoldNew">Начать заново</button></div></div>
+  <div id="chapterComplete" class="fzcard hidden" role="region" aria-labelledby="chapterCompleteTitle">
+    <strong id="chapterCompleteTitle" role="status">Глава закончена</strong>
+    <div class="fzbtns"><button class="cta" id="chapterContinue" type="button">Продолжить</button><button class="ghostbtn" id="chapterStop" type="button">Отложить книгу</button></div>
+  </div>
   <div id="fzRes" class="fzcard fzres hidden" role="dialog" aria-labelledby="fzResT"></div><!-- 07.11 «Итог круга»: ранг, комбо, монеты (js/focus.js fzShowRes) -->
   <div id="fzWords" class="fzcard hidden" role="dialog" aria-labelledby="fzWordsH"><b id="fzWordsH">Зачем читаешь сейчас?</b><input id="fzWordsIn" type="text" maxlength="80" placeholder="Например: дочитать главу" autocomplete="off"><div id="fzWordsChips" class="fzchips"></div><div class="fzbtns"><button type="button" class="cta" id="fzWordsGo">Начать</button><button type="button" class="ghostbtn" id="fzWordsSkip">Без слов</button></div></div>
   <div id="dayBar" aria-hidden="true"><i></i></div>
@@ -3751,6 +3780,10 @@ body:has(#reader:not(.hidden)) #rqTestBanner{top:0!important;height:3px!importan
       <div class="rnote">Остаётся только текст. Выход — тап в центр.</div>
       <div class="rrow"><span class="rl" id="pauseTglL">Кнопка паузы<small>в верхней панели: на паузе время, опыт и монеты не идут</small></span><button class="rsw" id="pauseTgl" role="switch" aria-checked="true" aria-labelledby="pauseTglL"></button></div>
       <div class="rrow"><span class="rl" id="readCntTglL">Счётчик минут<small>«7 / 10 мин» в углу в режиме фокуса</small></span><button class="rsw" id="readCntTgl" role="switch" aria-checked="false" aria-labelledby="readCntTglL"></button></div>
+      <div class="rrow stack" id="chapterSession" hidden>
+        <button class="ghostbtn" type="button" id="chapterSessionBtn"></button>
+        <span class="rnote" id="chapterSessionTime"></span>
+      </div>
       <div id="fzBox" hidden></div><!-- 25.10 помодоро, тихий режим, звуки, фокус-слова, вызовы недели, карта (js/focus.js) -->
     </div>
   </div>
@@ -3789,56 +3822,57 @@ body:has(#reader:not(.hidden)) #rqTestBanner{top:0!important;height:3px!importan
   </div>
 </div>
 
-<script src="js/core-a.js?v=20261115-1333"></script>
-<script src="js/books-builtin.js?v=20261115-1333"></script>
-<script src="js/core-b.js?v=20261115-1333"></script>
-<script src="js/library.js?v=20261115-1333"></script>
-<script src="js/reader.js?v=20261115-1333"></script>
-<script src="js/pdf.js?v=20261115-1333"></script>
-<script src="js/pdf-scroll.js?v=20261115-1333"></script>
-<script src="js/page-curl.js?v=20261115-1333"></script>
-<script src="js/page-grid.js?v=20261115-1333"></script>
-<script src="js/reader-ui.js?v=20261115-1333"></script>
-<script src="js/book-find.js?v=20261115-1333"></script>
-<script src="js/focus.js?v=20261115-1333"></script>
-<script src="js/rpg.js?v=20261115-1333"></script>
-<script src="js/content.js?v=20261115-1333"></script>
-<script src="js/covers.js?v=20261115-1333"></script>
-<script src="js/quotes.js?v=20261115-1333"></script>
-<script src="js/translate.js?v=20261115-1333"></script>
-<script src="js/ocr.js?v=20261115-1333"></script>
-<script src="js/hero-pencil.js?v=20261115-1333"></script>
-<script src="js/hero-celestial.js?v=20261115-1333"></script>
-<script src="js/hero.js?v=20261115-1333"></script>
-<script src="js/settings.js?v=20261115-1333"></script>
-<script src="js/v6-extras.js?v=20261115-1333"></script>
-<script src="js/settings-hub.js?v=20261115-1333"></script>
-<script src="js/read-more.js?v=20261115-1333"></script>
-<script src="js/read-extras.js?v=20261115-1333"></script>
-<script src="js/goal-extras.js?v=20261115-1333"></script>
-<script src="js/nn-extras.js?v=20261115-1333"></script>
-<script src="js/ach-core.js?v=20261115-1333"></script>
-<script src="js/achievements.js?v=20261115-1333"></script>
-<script src="js/path.js?v=20261115-1333"></script>
-<script src="js/adv.js?v=20261115-1333"></script>
-<script src="js/web.js?v=20261115-1333"></script><!-- 13.11 «Страница сайта»: читать сайт как книгу -->
-<script src="js/diary.js?v=20261115-1333"></script>
-<script src="js/sel-tools.js?v=20261115-1333"></script>
-<script src="js/read-more2.js?v=20261115-1333"></script>
-<script src="js/dict.js?v=20261115-1333"></script>
-<script src="js/tts-plus.js?v=20261115-1333"></script><!-- 07.11 озвучка+: Piper, ё и свой словарь, шторка, назад/вперёд, паузы, иностранные фразы, глава заранее, «Произнести» -->
-<script src="js/pdf-more.js?v=20261115-1333"></script>
-<script src="js/alisa.js?v=20261115-1333"></script>
-<script src="js/tools.js?v=20261115-1333"></script>
-<script src="js/home.js?v=20261115-1333"></script>
-<script src="js/start.js?v=20261115-1333"></script>
+<script src="js/core-a.js?v=20261213-readquest"></script>
+<script src="js/books-builtin.js?v=20261213-readquest"></script>
+<script src="js/core-b.js?v=20261213-readquest"></script>
+<script src="js/library.js?v=20261213-readquest"></script>
+<script src="js/reader.js?v=20261213-readquest"></script>
+<script src="js/pdf.js?v=20261213-readquest"></script>
+<script src="js/pdf-scroll.js?v=20261213-readquest"></script>
+<script src="js/page-curl.js?v=20261213-readquest"></script>
+<script src="js/page-grid.js?v=20261213-readquest"></script>
+<script src="js/reader-ui.js?v=20261213-readquest"></script>
+<script src="js/book-find.js?v=20261213-readquest"></script>
+<script src="js/focus.js?v=20261213-readquest"></script>
+<script src="js/rpg.js?v=20261213-readquest"></script>
+<script src="js/content.js?v=20261213-readquest"></script>
+<script src="js/covers.js?v=20261213-readquest"></script>
+<script src="js/quotes.js?v=20261213-readquest"></script>
+<script src="js/translate.js?v=20261213-readquest"></script>
+<script src="js/ocr.js?v=20261213-readquest"></script>
+<script src="js/hero-pencil.js?v=20261213-readquest"></script>
+<script src="js/hero-celestial.js?v=20261213-readquest"></script>
+<script src="js/hero.js?v=20261213-readquest"></script>
+<script src="js/settings.js?v=20261213-readquest"></script>
+<script src="js/v6-extras.js?v=20261213-readquest"></script>
+<script src="js/settings-hub.js?v=20261213-readquest"></script>
+<script src="js/read-more.js?v=20261213-readquest"></script>
+<script src="js/read-extras.js?v=20261213-readquest"></script>
+<script src="js/read-place.js?v=20261213-readquest"></script>
+<script src="js/goal-extras.js?v=20261213-readquest"></script>
+<script src="js/nn-extras.js?v=20261213-readquest"></script>
+<script src="js/ach-core.js?v=20261213-readquest"></script>
+<script src="js/achievements.js?v=20261213-readquest"></script>
+<script src="js/path.js?v=20261213-readquest"></script>
+<script src="js/adv.js?v=20261213-readquest"></script>
+<script src="js/web.js?v=20261213-readquest"></script><!-- 13.11 «Страница сайта»: читать сайт как книгу -->
+<script src="js/diary.js?v=20261213-readquest"></script>
+<script src="js/sel-tools.js?v=20261213-readquest"></script>
+<script src="js/read-more2.js?v=20261213-readquest"></script>
+<script src="js/dict.js?v=20261213-readquest"></script>
+<script src="js/tts-plus.js?v=20261213-readquest"></script><!-- 07.11 озвучка+: Piper, ё и свой словарь, шторка, назад/вперёд, паузы, иностранные фразы, глава заранее, «Произнести» -->
+<script src="js/pdf-more.js?v=20261213-readquest"></script>
+<script src="js/alisa.js?v=20261213-readquest"></script>
+<script src="js/tools.js?v=20261213-readquest"></script>
+<script src="js/home.js?v=20261213-readquest"></script>
+<script src="js/start.js?v=20261213-readquest"></script>
 <div id="rqOther" class="hidden" role="dialog" aria-modal="true" aria-labelledby="rqOtherH" style="position:fixed;inset:0;z-index:2147483000;background:var(--bg,#0c2127);color:var(--txt,#e8f1f2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;font-family:system-ui,sans-serif">
   <h2 id="rqOtherH" style="font-size:20px;line-height:1.3;margin:0 0 12px;text-transform:none;letter-spacing:0;font-weight:700;text-wrap:balance;color:var(--txt,#e8f1f2)">ReadQuest открыт в другом окне</h2>
   <p id="rqOtherP" style="font-size:14px;color:var(--muted,#8fb0b5);margin:0 0 28px;max-width:300px;line-height:1.4">Чтобы прогресс не задвоился, читать можно только в одном окне</p>
   <button id="rqOtherBtn" type="button" style="min-width:200px;min-height:48px;border:0;border-radius:12px;background:#2bb3c0;color:#0c2127;font-size:16px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:10px"><span class="rq-spin hidden" style="width:16px;height:16px;border:2px solid #0c2127;border-right-color:transparent;border-radius:50%;animation:rqspin .8s linear infinite"></span><span id="rqOtherL">Открыть здесь</span></button>
   <style>@keyframes rqspin{to{transform:rotate(360deg)}}</style>
 </div>
-<script src="js/pwa-lock.js?v=20261115-1333"></script>
+<script src="js/pwa-lock.js?v=20261213-readquest"></script>
 <script>window.__rqDiag&&__rqDiag.mark('scripts-end'); /* last classic script parsed + run; the module runs after DOM parsed + module graph loaded */</script>
 <script type="module">
 import {
@@ -3846,9 +3880,9 @@ import {
   listSessions, listReadingEvents, idb, importBackup, exportBackup, clearAllLocal,
   loadSettings, saveSettings, ensureSessionIds, localDay, addLocalDays,
   loadEnvelope, saveEnvelope, upsertUserBook, setSessionXp
-} from './storage/index.js?v=20261115-1333';
-import { createSessionTracker, recoverDraft } from './reader-session.js?v=20261115-1333';
-import * as game from './game-awards.js?v=20261115-1333';
+} from './storage/index.js?v=20261213-readquest';
+import { createSessionTracker, recoverDraft } from './reader-session.js?v=20261213-readquest';
+import * as game from './game-awards.js?v=20261213-readquest';
 
 window.__rqGame = game;
 const DG = window.__rqDiag || { mark() {} };

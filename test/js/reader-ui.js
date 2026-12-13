@@ -1345,7 +1345,7 @@ async function quoteGo(i){
       if(p>=0){q.pdf={p:p,r:[]};save();}}
   }
   if(p<0){rqAlert('Не нашёл это место в книге');return;}
-  if(p!==from){jumpTo(p);showJumpBack(from);}
+  rqJumpFromReading(p);
 }
 /** 28.10 (Джессика: «удалять цитаты прямо во время чтения»): the bin on a row in «Навигация → Цитаты» — asks, then removes the quote and its highlight */
 function quoteDelAt(i){
@@ -1359,7 +1359,7 @@ function quoteDelAt(i){
 }
 let qOpen={bid:null,i:-1};
 function quoteToggle(i){qOpen.i=qOpen.i===i?-1:i;renderPanel('qts');const on=el('panelBody').querySelector('.pq.on');if(on)try{on.scrollIntoView({block:'nearest'});}catch(e){}}
-function jumpRatio(fr){jumpTo(Math.round(fr*(R.pageCount-1)));el('panel').classList.add('hidden');}
+function jumpRatio(fr){rqJumpFromReading(Math.round(fr*(R.pageCount-1)));el('panel').classList.add('hidden');}
 /* audit 19.10 FR-03: a TXT without a stored toc gets one from its «Глава N» / «Часть N» lines (memory only, never written) */
 let __txtToc={id:null,toc:[]};
 function tocOf(b){if(!b)return [];if(b.toc&&b.toc.length)return b.toc;
@@ -1373,7 +1373,7 @@ function tocCur(b,toc){if(tocCur._k===b.id+'|'+R.page+'|'+R.pageCount)return toc
   toc.forEach(function(x,i){const p=tocPg(b,x);if(p<=pg&&(c<0||p>=cp)){c=i;cp=p;}});
   tocCur._k=b.id+'|'+R.page+'|'+R.pageCount;tocCur._v=c;return c;}
 /* 21.10 (Джессика: «вместо слова "читаете" значок»): each skin its own mark (Бабочковый / Небесный draw theirs in skins.css) */
-function tocNowIcon(){const k=document.documentElement.dataset.skin||'';return k==='ellada'?'amphora':k==='pencil'?'pencil':'book-open';}
+function tocNowIcon(){const k=document.documentElement.dataset.skin||'';return k==='ellada'?'amphora':k==='pencil'?'pencil':k==='starry'?'compass':'book-open';}
 /* 22.10 (Джессика: «накидай идей, как улучшить навигацию в "Главах"»): a line on top «Глава K из N · книга прочитана на P%»;
    every chapter shows its page; chapters already behind get a check; the chapter being read says how far into it you are
    and how many pages are left in it; PDF sub-bookmarks are indented. */
@@ -1390,7 +1390,7 @@ function tocRows(b,toc){
   toc.forEach(function(ch,i){
     const st=tocPg(b,ch),nx=i+1<toc.length?tocPg(b,toc[i+1]):N,end=Math.max(st,nx-1),on=i===cur,done=cur>=0&&i<cur;
     const lv=ch.lvl>0?' style="padding-left:'+(12+14*Math.min(3,ch.lvl))+'px"':'';
-    const sub=on?'<small class="psub">'+pct(pg-st+1,end-st+1)+'% главы · '+(end>pg?'ещё '+(end-pg)+' стр.':'последняя страница')+'</small>':'';
+    const sub=on?tocChapterProgress(pct(pg-st+1,end-st+1),end-pg):'';
     h+='<button class="prow'+(on?' on':'')+(done?' pdone':'')+'"'+(on?' aria-current="true"':'')+lv+' onclick="jumpToc('+i+')">'+
       '<span class="pcol"><span class="ptt">'+esc(ch.t)+'</span>'+sub+'</span>'+
       (done?'<span class="pck" role="img" aria-label="Прочитано">'+rqIcon('check',14)+'</span>':'')+
@@ -1398,11 +1398,16 @@ function tocRows(b,toc){
       (on?'<span class="pnow" role="img" aria-label="Читаете" title="Читаете">'+rqIcon(tocNowIcon(),18)+'</span>':'')+'</button>';});
   return h;
 }
+function tocChapterProgress(percent,remaining){
+  const pages=remaining>0?'ещё '+remaining+' стр.':'последняя страница';
+  return '<small class="psub">'+percent+'% главы · '+pages+'</small>'+
+    '<span class="ptocbar" aria-hidden="true"><i style="width:'+percent+'%"></i></span>';
+}
 function jumpToc(i){
   const b=R.book,toc=tocOf(b);if(!toc[i])return;
   /* 25.10 (Джессика: «хочу выходить из "Глав" сама»): the book moves to the chapter behind the panel; the list stays open,
      where it was, with the mark on the new chapter */
-  jumpTo(tocPg(b,toc[i]));
+  rqJumpFromReading(tocPg(b,toc[i]));
   const redo=function(){if(el('panel').classList.contains('hidden')||panelTab!=='toc')return;const bd=el('panelBody'),y=bd.scrollTop;tocCur._k=null;renderPanel('toc',{keep:true});bd.scrollTop=y;};
   redo();setTimeout(redo,350); /* PDF: the page lands a moment later */
 }
@@ -1652,6 +1657,8 @@ function closeReader(opts){
 async function closeReaderImpl(opts){
   const o=opts||{};
   if(typeof rqBgSnapRestore==='function')rqBgSnapRestore(true); /* 10.11: closed while put away in the background (handover) — the strip back, no re-layout */
+  persistPageBg();
+  el('chapterComplete').classList.add('hidden');
   if(R.mode==='pdf')pdfClose(); /* cancel renders, free canvases + worker document */
   if(typeof bfReset==='function'){bfReset();const fo=el('bookFind');if(fo&&!fo.hidden)bfHide();} /* 20.10: the search lives with the open book only */
   stopChrome();stopDayBar();el('sheet').classList.add('hidden');el('panel').classList.add('hidden');el('aiChat').classList.add('hidden');el('aiSheet').classList.add('hidden');el('trSheet').classList.add('hidden');el('ocrSheet').classList.add('hidden');relWake();

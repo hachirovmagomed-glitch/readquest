@@ -249,7 +249,7 @@ function rmZoneAct(a){
 
 /* ---------- 10: back and forward through jumps ---------- */
 {const s0=showJumpBack;showJumpBack=function(from){
-  if(!RM.jb.nav){const b=RM.jb.back;if(b[b.length-1]!==from)b.push(from);if(b.length>20)b.shift();RM.jb.fwd=[];}
+  if(!R.readingReturn&&!RM.jb.nav){const b=RM.jb.back;if(b[b.length-1]!==from)b.push(from);if(b.length>20)b.shift();RM.jb.fwd=[];}
   s0.apply(this,arguments);rmJbFwd();};}
 {const h0=hideJumpBack;hideJumpBack=function(){h0.apply(this,arguments);if(!RM.jb.nav){RM.jb.fwd=[];const f=el('rmJbFwd');if(f)f.hidden=true;}};}
 function rmJbFwd(){const f=el('rmJbFwd');if(!f)return;const n=RM.jb.fwd[RM.jb.fwd.length-1];f.hidden=n==null||!rmOpen();if(f.hidden)return;
@@ -260,7 +260,7 @@ function rmJbFwd(){const f=el('rmJbFwd');if(!f)return;const n=RM.jb.fwd[RM.jb.fw
 function rmJbGo(to,push,pop){const cur=rmPage();pop.pop();push.push(cur);RM.jb.nav=true;
   try{hideJumpBack();jumpTo(to);const b=RM.jb.back[RM.jb.back.length-1];if(b!=null)showJumpBack(b);}finally{RM.jb.nav=false;}
   rmJbFwd();}
-el('jumpBack').onclick=function(e){e.stopPropagation();const b=RM.jb.back,f=R.jumpFrom;
+el('jumpBack').onclick=function(e){e.stopPropagation();if(rqReturnToReading())return;const b=RM.jb.back,f=R.jumpFrom;
   if(!b.length||b[b.length-1]!==f){hideJumpBack();if(f!=null)jumpTo(f);return;}
   rmJbGo(f,RM.jb.fwd,b);};
 function rmJbFwdGo(e){if(e)e.stopPropagation();const f=RM.jb.fwd;if(!f.length)return;const to=f[f.length-1],cur=rmPage();

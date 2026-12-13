@@ -150,6 +150,7 @@ function pdfSwap(n,cv,sc,baseW,baseH,tl,sz){
   el('pdfStage').style.visibility='';
   pdfBackdrop(null);
   if(isNew){
+    const previous=P.shown;
     P.shown=n;R.page=n;
     const tts=P.tts&&n===P.target;if(tts)P.tts=false;
     if(tts){R.pos=R.pageCount>1?n/(R.pageCount-1):1;persistPage();} /* 1в: a read-aloud page moves the position, never «reached» */
@@ -159,6 +160,7 @@ function pdfSwap(n,cv,sc,baseW,baseH,tl,sz){
     if(fd&&n===P.target&&!P.sliding&&P.z===1){if(curl)rqPeel(el('pdfWrap'),curl,fd);else pdfTurnAnim(fd);}
     if(P.jump){if(!P.sliding){P.jump=false;if(__tracker&&__tracker.jumped)__tracker.jumped(n);}} /* mid-drag pages are not written */
     else if(__tracker&&__tracker.pageShown)__tracker.pageShown(n,tts?'tts':undefined); /* the page is on screen now */
+    if(fd>0&&!P.sliding&&!tts&&!ttsOn)rqChapterAdvance(previous,n);
     updDayBar();
   }
   if(P.stall)pdfStallLog(n);
@@ -538,7 +540,14 @@ function pdfGo(np,why){
   if(why==='slider')pdfNumbers(np,true); /* slider shows the TARGET label while dragging */
   pdfRender(why||'flip');
 }
-function pdfFlip(d){hideJumpBack();if(PS.on){psStep(d);return;}pdfGo(P.target+d,'flip');}
+function pdfFlip(d){
+  if(!R.readingReturn)hideJumpBack();
+  if(d>0&&P.shown===R.pageCount-1&&P.target===P.shown&&(!PS.on||psBox().scrollTop+psBox().clientHeight>=psBox().scrollHeight-2)){
+    rqChapterAdvance(P.shown,R.pageCount);
+  }
+  if(PS.on){psStep(d);return;}
+  pdfGo(P.target+d,'flip');
+}
 /** Re-render the shown page at the current zoom when the bitmap would be visibly soft (after pinch / double tap). */
 function pdfHiRes(){
   if(!R.pdf||P.target!==P.shown||!P.front)return;
@@ -801,10 +810,19 @@ function persistPage(posOverride){
   const b=R.book;if(!b||!__rq||!__rq.loadEnvelope||!__rq.saveEnvelope)return;
   if(window.__rqWriter&&!__rqWriter.mayWrite())return;
   const c=S.progress[b.id]||{},cur=c.ratio||0,pos=typeof posOverride==='number'?posOverride:typeof R.pos==='number'?R.pos:rqPos(b.id);
-  if(!(R.maxRatio>cur)&&c.pos===pos)return; /* farthest only grows; pos = current settled position (may go back) */
-  S.progress[b.id]=Object.assign({},c,{ratio:Math.max(cur,R.maxRatio),pos:pos});
-  try{const e=__rq.loadEnvelope();const pr=e.progress.progress||(e.progress.progress={});const o=pr[b.id]||{};
-    pr[b.id]=Object.assign({},o,{ratio:Math.max(o.ratio||0,R.maxRatio),pos:pos});__rq.saveEnvelope(e);}catch(err){console.warn('[rq] persistPage',err);}
+  const place=posOverride==null?rqCapturePlace():c.place;
+  const old=c.place;
+  if(!(R.maxRatio>cur)&&c.pos===pos&&
+    (!place&&!old||place&&old&&place.start===old.start&&place.offset===old.offset&&place.chapter===old.chapter&&place.preview===old.preview))return;
+  const progress={...c,ratio:Math.max(cur,R.maxRatio),pos};
+  if(place)progress.place=place;else delete progress.place;
+  S.progress[b.id]=progress;
+  try{
+    const e=__rq.loadEnvelope(),pr=e.progress.progress||(e.progress.progress={}),previous=pr[b.id]||{};
+    pr[b.id]={...previous,...progress,ratio:Math.max(previous.ratio||0,progress.ratio)};
+    if(!place)delete pr[b.id].place;
+    __rq.saveEnvelope(e);
+  }catch(err){console.warn('[rq] persistPage',err);}
 }
 /* pos in the background (Архитектор 15.10, arch.md): hidden / pagehide write the current pos — after a re-layout it only lived in memory.
    While the slider is dragged, the pos saved before the drag is written (R.posPreSlide); a preview page is never written.
@@ -871,7 +889,9 @@ function rqScrollSoon(){clearTimeout(rqScrT);rqScrT=setTimeout(rqScrollSettle,18
 function rqScrollSettle(){
   if(!rqScrollMode()||!R.book||el('reader').classList.contains('hidden')||R.sliding)return;
   const v=el('viewer');
-  if(R.progTop!=null&&Math.abs(v.scrollTop-R.progTop)<2)return;
+  const moved=R.progTop==null||Math.abs(v.scrollTop-R.progTop)>=2;
+  rqChapterScrolled(v.scrollTop,moved&&!ttsOn);
+  if(!moved)return;
   R.progTop=null;
   const np=rqScrollPage(),d=np-R.page;
   if(!d){if(rqScrollPosSync(true))persistPage();return;} /* 11.11: the same screen, another line — the place is still saved */
@@ -888,6 +908,9 @@ function goPage(p,turn){
     return;
   }
   const prev=R.page;
+  if(turn&&p>=R.pageCount&&prev===R.pageCount-1&&(!rqScrollMode()||el('viewer').scrollTop>=(R.scrollMax||0)-2)){
+    rqChapterAdvance(prev,R.pageCount);
+  }
   const np=Math.max(0,Math.min(R.pageCount-1,p));
   /* scroll mode: a tap / key / swipe / button turn scrolls one screen minus a line; the tracker hears about it when the scroll stops */
   if(rqScrollMode()&&turn&&!R.fromScroll&&!R.sliding&&Math.abs(np-prev)===1){rqScrollStep(np-prev);return;}
@@ -898,7 +921,7 @@ function goPage(p,turn){
     if(!isMvp()&&!R.timerOn)timerNudge();
     R.lastTurn=Date.now();
   }
-  if(turn&&np!==prev)hideJumpBack(); /* 1б-fix #1: first normal flip hides «< на стр. N» */
+  if(turn&&np!==prev&&!R.readingReturn)hideJumpBack(); /* a slider return is temporary */
   if(np!==prev)R.anc=null;
   R.page=np;
   const ak=(turn&&!R.sliding&&!R.relay&&!R.jumping&&Math.abs(np-prev)===1&&!rqScrollMode())?rqAnimKind():null;
@@ -918,6 +941,7 @@ function goPage(p,turn){
     else if(!R.sliding){if(forwardTurn)__tracker.pageTurned(true);__tracker.pageShown(np,R.ttsAdv?'tts':undefined);}
   }
   if(np!==prev)updDayBar();
+  if(forwardTurn&&!R.sliding&&!R.relay&&!R.ttsAdv&&!ttsOn&&!rqScrollMode())rqChapterAdvance(prev,np);
   if(!R.sliding&&!R.relay)persistPage(); /* monotonic no-op unless maxRatio grew; also covers release on the previewed page.
      Not on a re-pagination (R.relay): same text, only the layout fraction differs → R.pos stays in memory until the next real move / close */
 }
@@ -928,7 +952,7 @@ el('pgSlider').onchange=e=>{
   else{R.sliding=false;jumpTo(v);}
   const from=R.slideFrom;R.slideFrom=null;R.posPreSlide=null;
   if(R.mode==='pdf'&&typeof rqRecentNote==='function')rqRecentNote(from,v); /* text: jumpTo above notes it */
-  if(from!=null&&from>=0&&from!==v)showJumpBack(from);
+  if(from!=null&&from>=0&&from!==v&&!R.readingReturn)showJumpBack(from);
 };
 /* «Карандашный»: hand-drawn page slider. LOOK ONLY — the <input> under it keeps every behaviour (thumb-only drag,
    44 px hit, via:'jump'); #pgArt is pointer-events:none. Track = the header's wobbly line (same points), 2px --rq-slider-track;
@@ -938,6 +962,10 @@ const PG_WOB=[2.5,2.1,3.4,1.9,3.1,2.7,1.9,3.0,1.8,2.8,1.9,1.9,2.8,3.8,2.0,2.3,3.
 const PG_KNOB=[8.3,7.7,8.4,7.9,8.2,7.6,8.1,8.3,7.8,8.2,7.7,8.4]; /* uneven radius → 18 px knob, hand-drawn outline */
 function pgArtSync(){
   const a=el('pgArt'),sl=el('pgSlider');if(!a||!sl)return;
+  if(document.documentElement.dataset.skin==='starry'){
+    const progress=R.pageCount>1?sl.valueAsNumber/Number(sl.max):1;
+    el('pgNum').style.setProperty('--st-progress',String(progress));
+  }
   if(!(typeof isPencil==='function'&&isPencil())||!sl.offsetWidth){if(a.childNodes.length)a.textContent='';a._w=0;return;}
   const W=sl.offsetWidth,H=sl.offsetHeight||44,cy=H/2,x0=PG_TH/2,x1=W-PG_TH/2;
   a.style.left=sl.offsetLeft+'px';a.style.top=sl.offsetTop+'px';a.setAttribute('width',W);a.setAttribute('height',H);a.setAttribute('viewBox','0 0 '+W+' '+H);
@@ -986,19 +1014,24 @@ const PG={id:null,off:0,g:null};
    openBook resets R → gone on close. Hidden after the first normal flip or a tap on it (the return is a jump too). */
 function showJumpBack(from){
   R.jumpFrom=from;
-  el('jumpBackN').textContent='на стр. '+(R.mode==='pdf'?pdfLabel(from):(from+1));
-  el('jumpBack').setAttribute('aria-label','Вернуться на страницу '+el('jumpBackN').textContent.slice(7));
-  el('jumpBack').classList.remove('hidden');el('jumpMark').classList.remove('hidden');placeJumpBack();
+  const label=R.mode==='pdf'?pdfLabel(from):(from+1);
+  const button=el('jumpBack');
+  button.classList.toggle('reading-return',!!R.readingReturn);
+  el('jumpBackN').textContent=R.readingReturn?'К месту чтения':'на стр. '+label;
+  button.setAttribute('aria-label',R.readingReturn?'К месту чтения':'Вернуться на страницу '+label);
+  button.classList.remove('hidden');el('jumpMark').classList.remove('hidden');placeJumpBack();
 }
-function hideJumpBack(){if(R)R.jumpFrom=null;const b=el('jumpBack');if(b&&!b.classList.contains('hidden')){b.classList.add('hidden');el('jumpMark').classList.add('hidden');}}
+function hideJumpBack(){if(R){R.jumpFrom=null;R.readingReturn=null;}const b=el('jumpBack');if(b&&!b.classList.contains('hidden')){b.classList.add('hidden');el('jumpMark').classList.add('hidden');}}
 function placeJumpBack(){
   if(!R||R.jumpFrom==null)return;
   const pl=el('pgLine').getBoundingClientRect(),b=el('jumpBack'),rd=el('reader'),bot=document.querySelector('#reader .rbot');
   b.style.left=(pl.left+parseFloat(getComputedStyle(el('pgLine')).paddingLeft||0)-6)+'px';
   /* 16.10: the bottom bars overlay the page-number line → while they are shown the pill sits above them */
   b.style.bottom=(rd&&bot&&!rd.classList.contains('barsoff')?bot.offsetHeight:Math.max(0,innerHeight-pl.top))+'px';
+  const anchor=R.readingReturn?.place&&rqResolvePlace(R.readingReturn.place);
+  const from=anchor?Math.max(0,pageOfAnchor(anchor)):R.jumpFrom;
   const s=el('pgSlider').getBoundingClientRect(),mx=Math.max(1,+el('pgSlider').max||1),th=16,m=el('jumpMark');
-  m.style.left=(s.left+th/2+(s.width-th)*(R.jumpFrom/mx)-1)+'px';m.style.top=(s.top+s.height/2-6)+'px';
+  m.style.left=(s.left+th/2+(s.width-th)*(from/mx)-1)+'px';m.style.top=(s.top+s.height/2-6)+'px';
 }
 el('jumpBack').onclick=function(e){e.stopPropagation();const f=R.jumpFrom;hideJumpBack();if(f!=null)jumpTo(f);};
 window.addEventListener('resize',function(){placeJumpBack();});

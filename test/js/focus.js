@@ -340,6 +340,7 @@ function fzStatusHtml(){
     '<div class="fzbtns">'+(FZ.phase==='rest'?'<button type="button" class="ghostbtn" id="fzSkip">Пропустить отдых</button>':'')+'<button type="button" class="ghostbtn" id="fzEnd">Остановить круги</button></div>';
 }
 function fzRenderTab(statusOnly){
+  if(!statusOnly)rqChapterOffer();
   const box=el('fzBox');if(!box)return;
   if(!fzOn()){box.innerHTML='';box.hidden=true;return;}
   box.hidden=false;

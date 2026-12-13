@@ -11,9 +11,9 @@ import {
   splitLegacyState,
   hydrateSettings,
   emptyEnvelope,
-} from './schema.js?v=20261115-1333';
-import { saveEnvelope, saveSettings, loadEnvelope, loadSettings } from './state.js?v=20261115-1333';
-import * as idb from './idb.js?v=20261115-1333';
+} from './schema.js?v=20261213-readquest';
+import { saveEnvelope, saveSettings, loadEnvelope, loadSettings } from './state.js?v=20261213-readquest';
+import * as idb from './idb.js?v=20261213-readquest';
 
 function lsGet(key) {
   try {

@@ -1,7 +1,7 @@
 /**
  * Public entry — Architect save contract (schemaVersion: 1).
  *
- *   import { bootStorage, logSession, listSessions, logReadingEvent } from './storage/index.js?v=20261115-1333';
+ *   import { bootStorage, logSession, listSessions, logReadingEvent } from './storage/index.js?v=20261213-readquest';
  */
 export {
   NS,
@@ -27,9 +27,9 @@ export {
   hydrateGame,
   hydrateLibrary,
   hydrateSettings,
-} from './schema.js?v=20261115-1333';
+} from './schema.js?v=20261213-readquest';
 
-export * as idb from './idb.js?v=20261115-1333';
+export * as idb from './idb.js?v=20261213-readquest';
 
 export {
   loadEnvelope,
@@ -43,9 +43,9 @@ export {
   exportBackup,
   importBackup,
   clearAllLocal,
-} from './state.js?v=20261115-1333';
+} from './state.js?v=20261213-readquest';
 
-export { migrateFromV6, bootStorage, isMigrated, hasLegacy } from './migrate-v6.js?v=20261115-1333';
+export { migrateFromV6, bootStorage, isMigrated, hasLegacy } from './migrate-v6.js?v=20261213-readquest';
 
 export {
   logSession,
@@ -61,11 +61,11 @@ export {
   withLegacyIds,
   ensureSessionIds,
   setSessionXp,
-} from './sessions.js?v=20261115-1333';
+} from './sessions.js?v=20261213-readquest';
 
 export {
   logReadingEvent,
   logAnalyticsEvent,
   listReadingEvents,
   clearReadingEvents,
-} from './events.js?v=20261115-1333';
+} from './events.js?v=20261213-readquest';

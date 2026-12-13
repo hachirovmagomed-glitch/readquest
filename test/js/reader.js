@@ -426,7 +426,9 @@ async function openBook(id){
   if(window.innerWidth<700){enterImmersive();if(!isMvp())flashMsg('Полный экран · тап по центру — показать панель');}
   startDayBar();
   if(R.mode==='pdf'){openPdf(b);return;}
-  let body=rqBodyHtml(b); /* 28.10: paragraphs of any TXT (Windows line breaks, a paragraph per line), chapter titles, pictures */
+  const paragraphs=rqParas(b.text);
+  R.readOffsets=paragraphs.map(p=>p.off);
+  let body=rqBodyHtml(b,paragraphs);
   {const seen={};(S.hl[b.id]||[]).forEach(t=>{const k=esc(t),j=seen[t]=(seen[t]||0)+1,q=hlSame(b.id,t)[j-1];
     if(hlHas(body,hlPieces(t)[0]))body=hlPutQ(body,t,q&&q.n,quoteColor(b.id,t,j-1));});} /* 20.10: in the quote's colour; 21.10: at its own occurrence (q.n) */
   c.innerHTML='<h3'+(typeof rqIsWebBook==='function'&&rqIsWebBook(b)?' class="rq-wt"':'')+'>'+esc(b.title)+'</h3><p class="meta">'+[bookAuthor(b),b.genre].filter(Boolean).map(esc).join(' · ')+'</p>'+body;
@@ -436,13 +438,25 @@ async function openBook(id){
   /* measure + position synchronously in the same task: the first painted frame is already the right page */
   const hy=hyphWaitStart(c,b);
   layout();
-  const p=Math.round(rqPos(id)*(R.pageCount-1)); /* reopen at the current position, not the farthest page */
+  const saved=rqPos(id);
+  const anchor=rqResolvePlace(S.progress[id]?.place);
+  const at=anchor?pageOfAnchor(anchor):-1;
+  const p=at>=0?Math.min(at,R.pageCount-1):Math.round(saved*(R.pageCount-1));
   if(__tracker)__tracker.begin(id,p,trackerOpts());
   pauseReset(); /* 25.10: a new book starts counting, the circle shows if it is on */
   if(typeof fzOnOpen==='function')fzOnOpen(); /* 25.10 «Фокус»: new session = no rounds yet; the chosen sound */
-  const f0=rqPos(id);
-  goPage(p,false);
-  if(rqScrollMode()&&R.pageCount>1){const f=f0,v=el('viewer');v.scrollTop=f>=1?(R.scrollMax||0):Math.min(R.scrollMax||0,Math.round(f*R.step*(R.pageCount-1)));R.progTop=v.scrollTop;R.pos=f;persistPage();} /* 11.11 «Прокрутка»: the line the book was closed at, not the nearest whole screen */
+  R.relay=true;
+  try{goPage(p,false);}finally{R.relay=false;}
+  if(anchor&&at>=0){
+    R.anc={a:anchor,page:R.page};
+    if(rqScrollMode()){rqScrollToAnchor(anchor);rqScrollPosSync(false);}
+  }else if(rqScrollMode()&&R.pageCount>1){
+    const v=el('viewer');
+    v.scrollTop=saved>=1?(R.scrollMax||0):Math.min(R.scrollMax||0,Math.round(saved*R.step*(R.pageCount-1)));
+    R.progTop=v.scrollTop;
+    R.pos=saved;
+  }
+  persistPage();
   if(hy)hyphWaitRun(hy,p);
 }
 /* 28.10 (ревизия чтения): text → paragraphs with their offsets in b.text.
@@ -461,10 +475,10 @@ function rqParas(t){
 }
 /** the book body as HTML: <p> per paragraph; a paragraph where a chapter of tocOf starts is its title (.rq-h, data-toc);
     «￼img:N» (FB2 / EPUB picture, js/content.js) → an <img> filled from IDB after the layout */
-function rqBodyHtml(b){
+function rqBodyHtml(b,ps){
   const toc=(typeof tocOf==='function'?tocOf(b):[])||[],heads={};toc.forEach(function(x,i){if(typeof x.off==='number'&&!(x.off in heads))heads[x.off]=i;});
   const web=typeof rqIsWebBook==='function'&&rqIsWebBook(b);
-  const ps=rqParas(b.text),hs=Object.keys(heads).map(Number).sort(function(a,z){return a-z;});let k=0,wth=null;
+  const hs=Object.keys(heads).map(Number).sort(function(a,z){return a-z;});let k=0,wth=null;
   return ps.map(function(p,n){
     if(p.s.charCodeAt(0)===0x2063)return '<p class="rq-bitr" lang="ru">'+esc(p.s)+'</p>'; /* 25.10: translation under each paragraph (adv.js, «с переводом») */
     const im=/^￼img:(\d+)$/.exec(p.s);if(im)return '<p class="rq-img"><img data-img="'+im[1]+'" alt=""></p>';
@@ -540,13 +554,13 @@ function hyphWaitRun(h,p){
     if(!R.book||R.book.id!==h.book.id||R.mode==='pdf'||el('reader').classList.contains('hidden')){if(t)t.classList.add('hidden');return;}
     if(relay){
       const off=firstOffsetOfPage(R.page); /* char offset of the first visible line */
-      const sa=rqScrollMode()?captureAnchor():null; /* 11.11 «Прокрутка»: the line at the top stays at the top */
+      const a=readingAnchor();
       if(h.late){const c=el('content');c.style.hyphens=c.style.webkitHyphens='auto';}
       hyphMark(el('content').lang); /* dictionary works now → justify, in the same silent re-layout */
       layout();
-      let np=pageOfOffset(txtNodes(),off);if(np<0)np=R.page;
-      np=Math.max(0,Math.min(R.pageCount-1,np));R.page=np;R.anc=null;
-      rqShowPage(np,null);if(sa&&rqScrollMode())rqScrollToAnchor(sa);
+      let np=pageOfAnchor(a);if(np<0)np=pageOfOffset(txtNodes(),off);if(np<0)np=R.page;
+      np=Math.max(0,Math.min(R.pageCount-1,np));R.page=np;R.anc=a?{a,page:np}:null;
+      rqShowPage(np,null);if(a&&rqScrollMode())rqScrollToAnchor(a);
       el('rPage').textContent=el('pgNum').textContent=(np+1)+' / '+R.pageCount;
       const sl=el('pgSlider');sl.max=Math.max(0,R.pageCount-1);sl.value=np;if(typeof pgArtSync==='function')pgArtSync();
       HY.off=off;HY.relayouts++; /* silent: no goPage → R.pos / R.maxRatio / persist / tracker untouched */

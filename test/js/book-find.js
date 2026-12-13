@@ -3,11 +3,11 @@
       TXT / FB2 / EPUB: ищем в тексте, разложенном по страницам (#content), номер страницы — настоящий (pageOfAnchor).
       PDF: по текстовому слою страниц (getTextContent), по мере поиска; PDF из картинок честно говорит, что текста нет.
       Тап по совпадению → страница, найденное подсвечено (CSS Highlight API), внизу плашка «‹ 3 из 57 › ✕»,
-      слева обычная плашка «< на стр. N» — вернуться туда, откуда начали искать.
+      слева «К месту чтения» — возврат к фрагменту перед поиском.
    2) Черточки глав на ползунке страниц (#pgTicks): по оглавлению книги (у PDF — по его закладкам), свои в каждом скине
       (CSS: app.html для обычных тем, skins.css для скинов). Пока тащишь ползунок, в подсказке над ним название главы.
    Ничего не пишет в S / localStorage / экспорт: запрос, найденное и оглавление PDF живут только в памяти открытой книги. */
-const BF={q:'',hits:[],cur:-1,from:null,book:null,rid:null,tok:0,busy:false,done:true,idx:null,shown:0,pdfTxt:null,pdfDoc:null,noText:false,mo:null};
+const BF={q:'',hits:[],cur:-1,book:null,rid:null,tok:0,busy:false,done:true,idx:null,shown:0,pdfTxt:null,pdfDoc:null,noText:false,mo:null};
 const BF_MAX=2000,BF_STEP=60;
 function bfNorm(s){return s.toLowerCase().replace(/ё/g,'е').replace(/\s/g,' ');}
 /* same length as the source string (offsets stay valid): a char whose lower case is longer (İ) stays as it is */
@@ -70,9 +70,9 @@ function bfHide(){bfKbOver(false);const o=el('bookFind');if(o)o.hidden=true;try{
   bfPillSync();}
 function bfBack(){const was=bfOpenNow();bfHide();if(was&&navState()==='find')try{history.back();}catch(e){}}
 window.addEventListener('popstate',function(e){const st=(e.state&&e.state.rq)||null;if(bfOpenNow()&&st!=='find')bfHide();});
-/** forget the search (✕ on the pill, another book, the book closed); the return plaque «< на стр. N» stays as it is */
+/** forget the search (✕ on the pill, another book, the book closed); the return plaque stays as it is */
 function bfReset(){
-  BF.tok++;BF.q='';BF.hits=[];BF.cur=-1;BF.from=null;BF.idx=null;BF.shown=0;BF.busy=false;BF.done=true;BF.noText=false;
+  BF.tok++;BF.q='';BF.hits=[];BF.cur=-1;BF.idx=null;BF.shown=0;BF.busy=false;BF.done=true;BF.noText=false;
   if(BF.rid!==R){BF.pdfTxt=null;BF.pdfDoc=null;}
   bfPaint();bfPillSync();const i=el('bfQ');if(i)i.value='';
   if(BF.mo){BF.mo.disconnect();BF.mo=null;}
@@ -173,17 +173,14 @@ function bfMore(){
 
 /* ---------- go to a match ---------- */
 function bfHitPage(h){return bfIsPdf()?h.pg:bfTextPage(h);}
-function bfCurPage(){return bfIsPdf()?(P.shown>=0?P.shown:R.page):R.page;}
 function bfPick(i){
   const h=BF.hits[i];if(!h)return;
-  if(BF.from==null)BF.from=bfCurPage();
   BF.cur=i;bfHide();if(navState()==='find')try{history.back();}catch(e){}
   bfGo(h);
 }
 function bfGo(h){
   const p=bfHitPage(h);
-  if(p!==bfCurPage())jumpTo(p);
-  if(BF.from!=null&&BF.from!==p)showJumpBack(BF.from);else hideJumpBack();
+  rqJumpFromReading(p);
   bfPaint();bfPillSync();
 }
 function bfStep(d){const n=BF.hits.length;if(!n)return;BF.cur=((BF.cur<0?0:BF.cur+d)%n+n)%n;bfGo(BF.hits[BF.cur]);}

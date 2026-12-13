@@ -205,6 +205,7 @@ function psReport(np,kind){
     if(__tracker&&__tracker.pageTurned)__tracker.pageTurned(fwd);
     if(fwd){R.turned++;R.lastTurn=Date.now();if(!isMvp()&&!R.timerOn)timerNudge();}
     if(__tracker&&__tracker.pageShown)__tracker.pageShown(np);
+    if(fwd&&!ttsOn)rqChapterAdvance(prev,np);
   }else if(__tracker&&__tracker.jumped)__tracker.jumped(np);
   updDayBar();
 }

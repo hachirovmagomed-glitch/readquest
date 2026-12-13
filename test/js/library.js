@@ -218,8 +218,18 @@ function renderLibrary(){
   // карточка «Продолжить чтение»
   const cc=el('continueCard');
   if(cc){const lid=S.lastRead,lb=lid&&allBooks().find(x=>x.id===lid);
-    if(lb&&!S.finished.includes(lid)){const pr=Math.round(rqPos(lid)*100);
-      cc.innerHTML='<button class="continuecard" onclick="openBook(\''+lid+'\')"><div class="cover">'+coverHtml(lb)+'</div><div style="flex:1;min-width:0;text-align:left"><div style="font-size:11px;color:var(--muted)">ПРОДОЛЖИТЬ ЧТЕНИЕ</div><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(lb.title)+'</b><div class="pbar" style="margin-top:6px"><i style="width:'+pr+'%"></i></div></div><span style="font-size:22px;opacity:.6">›</span></button>';}
+    if(lb&&!S.finished.includes(lid)){
+      const pr=Math.round(rqPos(lid)*100),place=S.progress[lid]?.place;
+      const chapter=typeof place?.chapter==='string'?place.chapter.slice(0,160):'';
+      const preview=typeof place?.preview==='string'?place.preview.slice(0,160):'';
+      cc.innerHTML='<button class="continuecard"><div class="cover">'+coverHtml(lb)+'</div>'+
+        '<div class="continuebody"><span class="continuelabel">Продолжить чтение</span><b>'+esc(lb.title)+'</b>'+
+        (chapter?'<span class="continuechapter">'+esc(chapter)+'</span>':'')+
+        (preview?'<span class="continueexcerpt">'+esc(preview)+'</span>':'')+
+        '<div class="pbar" aria-hidden="true"><i style="width:'+pr+'%"></i></div></div>'+
+        '<span class="continuearrow" aria-hidden="true">›</span></button>';
+      cc.firstElementChild.onclick=()=>openBook(lid);
+    }
     else cc.innerHTML='';}
   if(typeof qDayRender==='function')qDayRender(); /* 28.10 «Цитата дня» (js/quotes.js) */
   const dc=el('dailyCard');
@@ -283,11 +293,21 @@ function coinsP(n){return n+' '+(typeof n==='number'?plural(n,'монета','м
 let __bbHatched=-1;
 /** «Бабочковый» goal row: 10 cocoons, each tenth of pct hatches a butterfly. id 'bbHatch' = library goal card (new ones animate), 'sumHatch' = session summary (static) */
 function bbHatchRender(pct,id){const lib=!id||id==='bbHatch',h=el(id||'bbHatch');if(!h)return;
-  if(document.documentElement.dataset.skin!=='babochkovyi'){if(h.firstChild)h.innerHTML='';if(lib)__bbHatched=-1;return;}
+  if(document.documentElement.dataset.skin!=='babochkovyi'){if(h.firstChild)h.innerHTML='';h.classList.remove('bb-goal-complete','bb-celebrate');if(lib)__bbHatched=-1;return;}
   const n=Math.min(10,Math.floor(pct*10+1e-9)),was=!lib||__bbHatched<0?n:__bbHatched;let s='';
   for(let k=0;k<10;k++)s+='<i class="'+(k<n?'on'+(k>=was?' new':''):'')+'"></i>';
   s+='<b class="bbcap">'+n+' из 10 бабочек</b>'; /* 18.10 (отзыв): the cocoons are labelled */
   h.innerHTML=s;if(!lib)return;__bbHatched=n;
+  h.classList.toggle('bb-goal-complete',n>=10);
+  if(n<10)h.classList.remove('bb-celebrate');
+  else if(was<10){
+    h.classList.add('bb-celebrate');
+    h.onanimationend=e=>{
+      if(e.animationName!=='bb-shimmer'||e.target!==h)return;
+      h.classList.remove('bb-celebrate');
+      h.onanimationend=null;
+    };
+  }
   if(n>=10)el('goalSub').textContent='Все бабочки проснулись';}
 function plural(n,a,b,c){const m=n%10,h=n%100;if(h>=11&&h<=14)return c;if(m===1)return a;if(m>=2&&m<=4)return b;return c;}
 /* --- поиск и фильтры библиотеки --- */
@@ -474,6 +494,27 @@ function alisaCover(b){
   return '<span class="al-cover al-'+kind+(red?' al-redsuit':'')+'"><span class="al-ix">'+ix+'</span><span class="al-ix al-ix2">'+ix+'</span><i>'+bookFmt(b)+'</i>'+
     '<b class="al-t">'+esc(b.title||'')+'</b><small class="al-a">'+esc(bookAuthor(b))+'</small><svg class="al-big" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+AL_SUITS[su]+'"/></svg></span>';
 }
+/* Atlas plates use stylised plots of the Big Dipper, Cassiopeia and the Northern Cross. */
+const STARRY_PLOTS=[
+  {points:[[9,60],[23,47],[39,42],[55,47],[61,69],[82,61],[86,34]],links:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]},
+  {points:[[12,27],[29,62],[49,35],[67,66],[87,43]],links:[[0,1],[1,2],[2,3],[3,4]]},
+  {points:[[15,20],[47,51],[75,82],[24,72],[70,30]],links:[[0,1],[1,2],[3,1],[1,4]]}
+].map(({points,links})=>{
+  const lines=links.map(([from,to])=>{
+    const [x,y]=points[from],[endX,endY]=points[to];
+    const dx=endX-x,dy=endY-y;
+    return '<i style="left:'+x+'%;top:'+y+'%;width:'+Math.hypot(dx,dy).toFixed(2)+'%;transform:rotate('+Math.atan2(dy,dx).toFixed(4)+'rad)"></i>';
+  }).join('');
+  const stars=points.map(([x,y])=>'<i class="st-point" style="left:'+x+'%;top:'+y+'%"></i>').join('');
+  return lines+stars;
+});
+function starryCover(b){
+  const key=String(b.id||b.title||'');let hash=0;
+  for(let i=0;i<key.length;i++)hash=(hash*31+key.charCodeAt(i))>>>0;
+  const sky=hash%STARRY_PLOTS.length;
+  return '<span class="st-cover" data-sky="'+sky+'"><span class="st-cover-map" aria-hidden="true">'+
+    STARRY_PLOTS[sky]+'</span><b>'+esc(b.title||'')+'</b></span>';
+}
 function statOf(b){return S.bookStat[b.id]||b.stat;}
 /* 10.11 (Джессика: «чтобы можно было подгрузить обложки книг, которые сам загружаешь»; js/covers.js).
    S.covers[id] = a small JPEG (88×116, data:) — draws at once and goes into the export; the sharp copy (up to 480 px tall, the picture's own
@@ -497,6 +538,7 @@ function covDrawn(b){
   if(sk==='babochkovyi')return bbCover(b);
   if(sk==='celestial')return celCover(b);
   if(sk==='alisa')return alisaCover(b);
+  if(sk==='starry')return starryCover(b);
   return genCover(b); /* no emoji covers in any theme (old emoji / emoji picks in S.covers are ignored) */
 }
 function coverHtml(b){

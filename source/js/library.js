@@ -204,6 +204,7 @@ if(el('dProg'))el('dProg').onclick=()=>openProgress(progLast);
    (runtime only — gone after any screen change or reload; never shown in the reader) */
 let __bootGold=0;
 function renderLibrary(){
+  mountReadingPlans();
   rollDay();
   if(!renderLibrary._bk){renderLibrary._bk=true;
     /* 29.10 «Напоминать о копии» (arch.md backupNag / backupNagAt): at most once a week, only with own books or read minutes, copy older than 7 days */
@@ -675,3 +676,180 @@ async function importSharedBooks(){
     if(open){sx=t.clientX;sy=t.clientY;mode='close';}else if(t.clientX<=20&&!inReader&&(!el('navCfg')||el('navCfg').hidden)){sx=t.clientX;sy=t.clientY;mode='open';}else sx=null;},{passive:true});
   document.addEventListener('touchend',function(e){if(sx===null)return;const t=e.changedTouches[0];const dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);sx=null;
     if(dy>60)return;if(mode==='open'&&dx>50)openDrawer();else if(mode==='close'&&dx<-50)closeDrawer();},{passive:true});})();
+
+/* Reading plans are ordered references, separate from the shelf and XP ledger. */
+function mountReadingPlans(){
+  const anchor=el('libShelfBar');
+  if(!anchor || el('rqPlansButton'))return;
+  const btn=document.createElement('button');
+  btn.id='rqPlansButton';
+  btn.type='button';
+  btn.className='ghostbtn';
+  btn.style.cssText='display:flex;align-items:center;gap:8px;margin:0 0 14px;min-height:44px';
+  btn.innerHTML=rqIcon('bookmark',19)+' Мои списки чтения';
+  btn.onclick=openReadingPlans;
+  anchor.before(btn);
+}
+
+function openReadingPlans(){
+  const plans=Array.isArray(S.readingPlans)?S.readingPlans:[];
+  const books=new Map(allBooks().map(b=>[b.id,b]));
+  const done=b=>books.has(b.id)?S.finished.includes(b.id):b.done;
+  const count=p=>p.items.filter(done).length+' из '+p.items.length;
+  const norm=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','rqPlansTitle');
+  dialog.style.cssText='width:min(94vw,530px);max-height:85dvh;border:0;border-radius:20px;padding:18px;background:var(--card);color:var(--txt);overscroll-behavior:contain;box-shadow:0 0 0 100vmax #0008';
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  function node(parent,tag,text,style){
+    const n=document.createElement(tag);
+    if(text!=null)n.textContent=text;
+    if(style)n.style.cssText=style;
+    parent.append(n);
+    return n;
+  }
+  const row=parent=>node(parent,'div',null,'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0');
+  function button(parent,label,fn,primary=false){
+    const b=node(parent,'button',label,'padding:10px 12px;min-height:44px;overflow-wrap:anywhere;border:0;border-radius:12px;font:inherit;color:var(--txt);background:var(--card2)');
+    b.type='button';
+    if(primary){b.style.background='var(--accent)';b.style.color='var(--on-accent,#111)';}
+    b.onclick=fn;
+    return b;
+  }
+  function field(parent,label,max){
+    const input=node(parent,'input',null,'width:100%;margin:5px 0;padding:12px;font-size:16px;border:1px solid var(--muted);border-radius:12px;background:var(--bg);color:var(--txt);box-sizing:border-box');
+    input.placeholder=label;
+    input.setAttribute('aria-label',label);
+    input.maxLength=max;
+    return input;
+  }
+  const hint=(parent,text)=>node(parent,'p',text,'font-size:14px;color:var(--muted);overflow-wrap:anywhere');
+  function page(title,back){
+    dialog.replaceChildren();
+    dialog.scrollTop=0;
+    const nav=row(dialog);
+    if(back)button(nav,'Назад',back);
+    button(nav,'Закрыть',()=>dialog.close()).style.marginLeft='auto';
+    const h=node(dialog,'h2',title,'overflow-wrap:anywhere;margin:12px 0');
+    h.id='rqPlansTitle';
+    h.tabIndex=-1;
+    h.focus();
+  }
+  function change(fn,after){
+    if(window.__rqWriter&&!window.__rqWriter.mayWrite()){
+      alert('Изменения доступны в активной вкладке ReadQuest.');
+      return;
+    }
+    fn();
+    S.readingPlans=plans;
+    save();
+    after();
+  }
+  function overview(){
+    page('Мои списки чтения');
+    button(dialog,'Создать список',()=>namePlan(null),true);
+    if(!plans.length)hint(dialog,'Составьте план на месяц или соберите книги по теме. Файлы можно добавить позже.');
+    for(const p of plans){
+      const b=button(dialog,p.name+' · '+count(p),()=>detail(p));
+      b.style.cssText+=';width:100%;text-align:left;margin-top:12px';
+    }
+  }
+  function namePlan(p){
+    page(p?'Переименовать список':'Новый список',p?()=>detail(p):overview);
+    const input=field(dialog,'Например, «На январь»',80);
+    input.value=p?p.name:'';
+    const error=hint(dialog,'');
+    function submit(){
+      const name=input.value.trim();
+      if(!name){error.textContent='Введите название.';return;}
+      if(plans.some(q=>q!==p&&norm(q.name)===norm(name))){error.textContent='Такой список уже есть.';return;}
+      const target=p||{items:[]};
+      change(()=>{target.name=name;if(!p)plans.push(target);},()=>detail(target));
+    }
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}};
+    button(dialog,p?'Сохранить':'Создать',submit,true);
+    input.focus();
+  }
+  function detail(p){
+    const refresh=()=>detail(p);
+    page(p.name,overview);
+    hint(dialog,'Прочитано · '+count(p));
+    const actions=row(dialog);
+    button(actions,'Добавить книгу',()=>picker(p),true);
+    button(actions,'Переименовать',()=>namePlan(p));
+    if(!p.items.length)hint(dialog,'Пока пусто. Выберите книгу из библиотеки или впишите название.');
+    p.items.forEach((b,i)=>{
+      const item=node(dialog,'section',null,'border-top:1px solid var(--muted);padding:14px 0;overflow-wrap:anywhere');
+      const linked=books.has(b.id);
+      node(item,'strong',(i+1)+'. '+b.title);
+      const status=done(b)?'Прочитано':linked&&bookStatus(b.id)==='reading'?'Читаю':'В планах';
+      hint(item,[b.author,status,linked?'':'Без файла'].filter(Boolean).join(' · '));
+      const tools=row(item);
+      if(linked)button(tools,'Читать',()=>{dialog.close();openBook(b.id);});
+      else{
+        button(tools,'Связать с книгой',()=>picker(p,b));
+        button(tools,b.done?'Вернуть в планы':'Уже прочитано',()=>change(()=>{b.done=!b.done;},refresh));
+      }
+      for(const step of [-1,1]){
+        const j=i+step;
+        if(!p.items[j])continue;
+        button(tools,step<0?'Выше':'Ниже',()=>change(()=>{
+          [p.items[i],p.items[j]]=[p.items[j],b];
+        },refresh));
+      }
+      button(tools,'Убрать',()=>{
+        if(confirm('Убрать «'+b.title+'» из этого списка?'))change(()=>p.items.splice(i,1),refresh);
+      });
+    });
+    button(dialog,'Удалить список',()=>{
+      if(confirm('Удалить список «'+p.name+'»? Книги в библиотеке и другие списки сохранятся.'))
+        change(()=>plans.splice(plans.indexOf(p),1),overview);
+    });
+  }
+  function picker(p,target){
+    const back=()=>detail(p);
+    page(target?'Связать с книгой':'Добавить книгу',back);
+    function add(b){
+      if(p.items.some(x=>x!==target&&(b.id!=null&&b.id===x.id||
+          norm(b.title)===norm(x.title)&&norm(b.author)===norm(x.author)))){
+        alert('Эта книга уже в списке.');
+        return;
+      }
+      change(()=>{if(target)Object.assign(target,b);else p.items.push(b);},back);
+    }
+    if(!target){
+      button(dialog,'Вписать вручную',()=>{
+        page('Книга без файла',()=>picker(p));
+        const title=field(dialog,'Название',500),author=field(dialog,'Автор (необязательно)',250);
+        button(dialog,'Добавить в список',()=>{
+          if(!title.value.trim()){title.focus();return;}
+          add({title:title.value.trim(),author:author.value.trim(),id:null,done:false});
+        },true);
+        title.focus();
+      });
+    }else hint(dialog,'Для «'+target.title+'» будет использоваться прогресс выбранной книги в ReadQuest.');
+    const search=field(dialog,'Поиск в библиотеке',500);
+    search.type='search';
+    search.value=target?target.title:'';
+    const results=node(dialog,'div');
+    function draw(){
+      results.replaceChildren();
+      const q=norm(search.value);
+      for(const b of books.values()){
+        const title=String(b.title||'Без названия'),author=String(b.author||'');
+        if(!norm(title+' '+author).includes(q))continue;
+        const pick=button(results,[title,author].filter(Boolean).join(' · '),()=>{
+          add({title,author,id:b.id,done:false});
+        });
+        pick.style.cssText+=';width:100%;text-align:left;margin:4px 0';
+      }
+      if(!results.childElementCount)hint(results,'В библиотеке ничего не найдено.');
+    }
+    search.oninput=draw;
+    draw();
+  }
+  overview();
+  dialog.showModal();
+}

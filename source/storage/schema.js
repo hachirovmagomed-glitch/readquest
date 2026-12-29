@@ -192,6 +192,7 @@ export const GAME_DEF = {
  * userBooks[].text is stripped; bodies live in IndexedDB.
  */
 export const LIBRARY_DEF = {
+  readingPlans: [],
   userBooks: [],
   hidden: [],
   shelfOrder: [],
@@ -771,6 +772,19 @@ export function hydrateGame(g) {
 
 export function hydrateLibrary(lib) {
   const out = Object.assign({}, LIBRARY_DEF, lib || {});
+  // Plan entries can precede an import. Keep their labels even if the file disappears.
+  out.readingPlans = (Array.isArray(out.readingPlans) ? out.readingPlans : [])
+    .filter(p => p && typeof p.name === 'string' && p.name.trim() && Array.isArray(p.items))
+    .map(p => ({
+      name: p.name.trim().slice(0, 80),
+      items: p.items.filter(b => b && typeof b.title === 'string' && b.title.trim())
+        .map(b => ({
+          title: b.title.trim().slice(0, 500),
+          author: typeof b.author === 'string' ? b.author.slice(0, 250) : '',
+          id: typeof b.id === 'string' || Number.isSafeInteger(b.id) ? b.id : null,
+          done: b.done === true
+        }))
+    }));
   out.userBooks = (out.userBooks || []).map(stripBookBody);
   out.hidden = out.hidden || [];
   out.shelfOrder = out.shelfOrder || [];
